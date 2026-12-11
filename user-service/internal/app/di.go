@@ -1,6 +1,10 @@
 package app
 
 import (
+	"context"
+	"fmt"
+	"time"
+
 	"github.com/Nurlan270/task-tracker-go/common/closer"
 	"github.com/Nurlan270/task-tracker-go/common/database"
 	"github.com/Nurlan270/task-tracker-go/common/hasher"
@@ -8,12 +12,14 @@ import (
 	"github.com/Nurlan270/task-tracker-go/common/validator"
 	"github.com/grpc-ecosystem/go-grpc-middleware/v2/interceptors/logging"
 	"github.com/grpc-ecosystem/go-grpc-middleware/v2/interceptors/recovery"
+	"github.com/twmb/franz-go/pkg/kgo"
 	"google.golang.org/grpc"
 	"gorm.io/gorm"
 
 	"github.com/Nurlan270/task-tracker-go/user-service/internal/config"
 	"github.com/Nurlan270/task-tracker-go/user-service/internal/grpc/interceptors"
 	"github.com/Nurlan270/task-tracker-go/user-service/internal/jwt"
+	"github.com/Nurlan270/task-tracker-go/user-service/internal/kafka"
 	"github.com/Nurlan270/task-tracker-go/user-service/internal/repository"
 	"github.com/Nurlan270/task-tracker-go/user-service/internal/repository/postgres"
 	"github.com/Nurlan270/task-tracker-go/user-service/internal/service"
@@ -26,14 +32,26 @@ type diContainer struct {
 	//	Configuration
 	cfg *config.Config
 
-	//	Core
-	db           *gorm.DB
-	hasher       hasher.Hasher
-	tokenManager *jwt.TokenManager
-	validator    *validator.Validate
+	//	Database
+	db *gorm.DB
 
-	//	GRPC
+	//	Hasher
+	hasher hasher.Hasher
+
+	//	Token manager
+	tokenManager *jwt.TokenManager
+
+	//	Validator
+	validator *validator.Validate
+
+	//	gRPC Server
 	grpcSrv *grpc.Server
+
+	//	Kafka
+	kfkClient *kgo.Client
+
+	//	Event emitter
+	eventEmitter *kafka.EventEmitter
 
 	//	Services
 	authSvc *service.AuthService
@@ -41,6 +59,7 @@ type diContainer struct {
 	//	Repositories
 	userRepo  repository.UserRepository
 	tokenRepo repository.TokenRepository
+	eventRepo repository.EventRepository
 }
 
 func newDIContainer(cfg *config.Config) diContainer {
@@ -111,6 +130,14 @@ func (c *diContainer) TokenRepo() repository.TokenRepository {
 	return c.tokenRepo
 }
 
+func (c *diContainer) EventRepo() repository.EventRepository {
+	if c.eventRepo == nil {
+		c.eventRepo = postgres.NewEventRepository(c.DB())
+	}
+
+	return c.eventRepo
+}
+
 func (c *diContainer) AuthService() *service.AuthService {
 	if c.authSvc == nil {
 		c.authSvc = service.NewAuthService(
@@ -120,6 +147,7 @@ func (c *diContainer) AuthService() *service.AuthService {
 			c.DB(),
 			c.UserRepo(),
 			c.TokenRepo(),
+			c.EventRepo(),
 		)
 	}
 
@@ -140,4 +168,45 @@ func (c *diContainer) TokenManager() *jwt.TokenManager {
 	}
 
 	return c.tokenManager
+}
+
+func (c *diContainer) KafkaClient() *kgo.Client {
+	if c.kfkClient == nil {
+		client, err := kgo.NewClient(
+			kgo.SeedBrokers(c.cfg.Kafka.Brokers...),
+		)
+		if err != nil {
+			panic(fmt.Sprintf("failed to initialize kafka client: %v", err))
+		}
+
+		//	Check whether Kafka is reachable before proceeding
+		if err = client.Ping(context.Background()); err != nil {
+			panic(fmt.Sprintf("failed to ping kafka client: %v", err))
+		}
+
+		c.kfkClient = client
+
+		closer.Add("Kafka client", func() error {
+			ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+			defer cancel() // todo: this should be replaced with ctx from Add methods fn
+
+			if err = client.Flush(ctx); err != nil {
+				return fmt.Errorf("failed to flush kafka client: %w", err)
+			}
+
+			client.Close()
+
+			return nil
+		})
+	}
+
+	return c.kfkClient
+}
+
+func (c *diContainer) EventEmitter() *kafka.EventEmitter {
+	if c.eventEmitter == nil {
+		c.eventEmitter = kafka.NewEventEmitter(c.KafkaClient(), c.EventRepo())
+	}
+
+	return c.eventEmitter
 }

@@ -179,7 +179,7 @@ func (s *TaskServiceTestSuite) TestList() {
 		//	Get the list of deleted tasks
 		list, err := s.taskSvc.List(ctx, &taskV1.ListRequest{
 			UserId: 1,
-			Type:   taskV1.TaskType_DELETED,
+			Types:  []taskV1.TaskType{taskV1.TaskType_DELETED},
 		})
 
 		s.Require().NoError(err)
@@ -213,7 +213,7 @@ func (s *TaskServiceTestSuite) TestList() {
 		//	Get the list of completed tasks
 		list, err := s.taskSvc.List(ctx, &taskV1.ListRequest{
 			UserId: 1,
-			Type:   taskV1.TaskType_COMPLETED,
+			Types:  []taskV1.TaskType{taskV1.TaskType_COMPLETED},
 		})
 
 		s.Require().NoError(err)
@@ -238,7 +238,7 @@ func (s *TaskServiceTestSuite) TestList() {
 		//	Get the list of uncompleted tasks
 		list, err := s.taskSvc.List(ctx, &taskV1.ListRequest{
 			UserId: 1,
-			Type:   taskV1.TaskType_UNCOMPLETED,
+			Types:  []taskV1.TaskType{taskV1.TaskType_UNCOMPLETED},
 		})
 
 		s.Require().NoError(err)
@@ -246,7 +246,7 @@ func (s *TaskServiceTestSuite) TestList() {
 		s.Require().EqualValues(1, list.Tasks[0].Id)
 	})
 
-	s.Run("it should not return list of deleted tasks in (un)/completed list", func() {
+	s.Run("it should not return list of deleted tasks in un/completed list", func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 		defer cancel()
 
@@ -272,7 +272,7 @@ func (s *TaskServiceTestSuite) TestList() {
 		//	Get the list of uncompleted tasks
 		uncompleted, err := s.taskSvc.List(ctx, &taskV1.ListRequest{
 			UserId: 1,
-			Type:   taskV1.TaskType_UNCOMPLETED,
+			Types:  []taskV1.TaskType{taskV1.TaskType_UNCOMPLETED},
 		})
 
 		s.Require().NoError(err)
@@ -281,11 +281,46 @@ func (s *TaskServiceTestSuite) TestList() {
 		//	Get the list of completed tasks
 		completed, err := s.taskSvc.List(ctx, &taskV1.ListRequest{
 			UserId: 1,
-			Type:   taskV1.TaskType_COMPLETED,
+			Types:  []taskV1.TaskType{taskV1.TaskType_COMPLETED},
 		})
 
 		s.Require().NoError(err)
 		s.Require().Nil(completed)
+	})
+
+	s.Run("it should fail on invalid task type(s)", func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+		defer cancel()
+
+		//	Create task first
+		_, err := s.taskSvc.Create(ctx, &taskV1.CreateRequest{
+			UserId:      1,
+			Title:       "Some title",
+			Description: "Some description",
+		})
+
+		s.Require().NoError(err)
+		s.Require().Equal(codes.OK, status.Code(err))
+
+		//	Get the list of tasks using unknown type
+		resp1, err := s.taskSvc.List(ctx, &taskV1.ListRequest{
+			UserId: 1,
+			Types:  []taskV1.TaskType{taskV1.TaskType_UNKNOWN},
+		})
+
+		s.Require().Error(err)
+		s.Require().Nil(resp1)
+		s.Require().Equal(codes.InvalidArgument, status.Code(err))
+
+		//	Get the list of tasks using some invalid types
+		resp2, err := s.taskSvc.List(ctx, &taskV1.ListRequest{
+			UserId: 1,
+			Types:  []taskV1.TaskType{12, 100, -1},
+		})
+
+		s.Require().Error(err)
+		s.Require().Nil(resp2)
+		s.Require().Equal(codes.InvalidArgument, status.Code(err))
 	})
 }
 
@@ -330,7 +365,7 @@ func (s *TaskServiceTestSuite) TestToggleCompletion() {
 		s.Require().Equal(codes.OK, status.Code(err))
 
 		//	Get just updated task and assert that it has no nil completed_at field
-		firstList, err := s.taskRepo.List(ctx, 5, models.TaskTypeCompleted)
+		firstList, err := s.taskRepo.List(ctx, []models.TaskType{models.TaskTypeCompleted}, 5)
 
 		s.Require().NoError(err)
 		s.Require().NotEmpty(firstList)
@@ -346,7 +381,7 @@ func (s *TaskServiceTestSuite) TestToggleCompletion() {
 		s.Require().Equal(codes.OK, status.Code(err))
 
 		//	Get just updated task and assert that it has nil completed_at field
-		secondList, err := s.taskRepo.List(ctx, 5, models.TaskTypeUncompleted)
+		secondList, err := s.taskRepo.List(ctx, []models.TaskType{models.TaskTypeUncompleted}, 5)
 
 		s.Require().NoError(err)
 		s.Require().NotEmpty(secondList)
@@ -460,7 +495,7 @@ func (s *TaskServiceTestSuite) TestRestore() {
 		//	Get a list of deleted tasks
 		list, err := s.taskSvc.List(ctx, &taskV1.ListRequest{
 			UserId: 5,
-			Type:   taskV1.TaskType_DELETED,
+			Types:  []taskV1.TaskType{taskV1.TaskType_DELETED},
 		})
 
 		s.Require().NoError(err)

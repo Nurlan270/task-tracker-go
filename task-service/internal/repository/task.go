@@ -12,6 +12,6 @@ type TaskRepository interface {
 	SoftDelete(ctx context.Context, task *models.Task) error
 	Restore(ctx context.Context, task *models.Task) error
 	BatchDelete(ctx context.Context, userID uint64, ids []uint64) error
-	List(ctx context.Context, userID uint64, taskType models.TaskType) ([]models.Task, error)
+	List(ctx context.Context, types []models.TaskType, userIDs ...uint64) ([]models.Task, error)
 	ToggleCompletion(ctx context.Context, task *models.Task) error
 }

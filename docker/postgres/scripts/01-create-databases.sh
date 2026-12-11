@@ -51,3 +51,8 @@ create_database \
     "$TASK_DB_NAME" \
     "$TASK_DB_USER" \
     "$TASK_DB_PASSWORD"
+
+create_database \
+    "$EMAIL_DB_NAME" \
+    "$EMAIL_DB_USER" \
+    "$EMAIL_DB_PASSWORD"

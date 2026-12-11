@@ -54,11 +54,11 @@ type diContainer struct {
 	authMW    *middleware.AuthMiddleware
 	limiterMW *middleware.RateLimiterMiddleware
 
-	//	gRPC Core
+	//	gRPC Clients
 	userGRPCConn *grpc.ClientConn
 	taskGRPCConn *grpc.ClientConn
 
-	//	gRPC Clients
+	//	gRPC Services
 	authGRPCClient userV1.AuthServiceClient
 	taskGRPCClient taskV1.TaskServiceClient
 
@@ -88,6 +88,8 @@ func (c *diContainer) Gin() *gin.Engine {
 	if c.gin == nil {
 		engine := gin.New()
 		engine.HandleMethodNotAllowed = true
+		//todo: set proxy headers fetching for client ip
+		//todo: replace gin validator with custom one
 
 		c.gin = engine
 	}

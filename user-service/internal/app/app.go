@@ -56,10 +56,10 @@ func (a *App) initLogger() {
 }
 
 func (a *App) migrateDB() {
-	log := logger.Get().SetOp("migrateDB")
+	log := logger.Get().SetOp("app.migrateDB")
 
 	err := a.di.DB().AutoMigrate(
-		&models.User{}, &models.RefreshToken{},
+		&models.User{}, &models.RefreshToken{}, &models.Event{},
 	)
 	if err != nil {
 		log.Fatal("failed to migrate database", zap.Error(err))
@@ -72,16 +72,16 @@ func (a *App) initGRPC() {
 	userV1.RegisterAuthServiceServer(grpcSrv, a.di.AuthService())
 }
 
-func (a *App) startCleanupWorker(ctx context.Context) {
-	log := logger.Get().SetOp("Start Cleanup Worker")
+func (a *App) startCleanupWorker(ctx context.Context) { //todo: this should be moved to somewhere else
+	log := logger.Get().SetOp("app.startCleanupWorker")
 
-	//	Worker will try to remove all expired refresh tokens every 24 hours
-	ticker := time.NewTicker(24 * time.Hour)
+	log.Info("Starting revoked tokens cleanup worker")
+
+	//	Worker will remove all expired or revoked refresh tokens every 12 hours
+	ticker := time.NewTicker(12 * time.Hour)
 
 	go func() {
 		defer ticker.Stop()
-
-		log.Info("Starting cleanup worker")
 
 		for {
 			select {
@@ -103,7 +103,7 @@ func (a *App) startCleanupWorker(ctx context.Context) {
 }
 
 func (a *App) startGRPCServer(ctx context.Context) {
-	log := logger.Get().SetOp("Start gRPC Server")
+	log := logger.Get().SetOp("app.startGRPCServer")
 
 	listener, err := net.Listen("tcp", a.cfg.GRPC.GetAddr())
 	if err != nil {
@@ -137,7 +137,7 @@ func (a *App) startGRPCServer(ctx context.Context) {
 }
 
 func (a *App) Run() {
-	log := logger.Get().SetOp("Run")
+	log := logger.Get().SetOp("app.Run")
 
 	log.Info("Starting application")
 
@@ -146,8 +146,9 @@ func (a *App) Run() {
 	defer stop()
 
 	//	Start components
-	a.startCleanupWorker(ctx)
-	a.startGRPCServer(ctx)
+	a.startCleanupWorker(ctx) // fixme: this should be replaced as another component as well
+	a.di.EventEmitter().Start(ctx, a.cfg.Kafka.EventEmitterInterval)
+	a.startGRPCServer(ctx) // fixme: same with this one
 
 	//	10 Seconds to close all opened resources
 	closeCtx, closeCancel := context.WithTimeout(context.Background(), 10*time.Second)

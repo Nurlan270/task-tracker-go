@@ -22,6 +22,9 @@ service AuthService {
 
   //  Fetch user's access token and return its data
   rpc GetUser(GetUserRequest) returns (GetUserResponse);
+
+  //  Get all users data
+  rpc GetAllUsers(google.protobuf.Empty) returns (GetAllUsersResponse);
 }
 
 message RegisterRequest {
@@ -94,7 +97,7 @@ message GetUserRequest {
   string access_token = 1;
 }
 
-message GetUserResponse {
+message User {
   //  user's id
   uint64 id = 1;
 
@@ -103,4 +106,13 @@ message GetUserResponse {
 
   //  user's email address
   string email = 3;
+}
+
+message GetUserResponse {
+  User user = 1;
+}
+
+message GetAllUsersResponse {
+  //  List of all users
+  repeated User users = 1;
 }

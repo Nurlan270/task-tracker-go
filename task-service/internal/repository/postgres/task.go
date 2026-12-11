@@ -124,27 +124,59 @@ func (r *TaskRepository) BatchDelete(ctx context.Context, userID uint64, ids []u
 
 func (r *TaskRepository) List(
 	ctx context.Context,
-	userID uint64,
-	taskType models.TaskType,
+	types []models.TaskType,
+	userIDs ...uint64,
 ) ([]models.Task, error) {
 	const op = "repository.postgres.task.List"
 
+	if len(userIDs) == 0 {
+		return []models.Task{}, nil
+	}
+
 	db := ctxlib.GetDB(ctx, r.db)
 
-	query := db.WithContext(ctx).Where("user_id = ?", userID)
+	query := db.WithContext(ctx)
 
-	switch taskType {
-	case models.TaskTypeUncompleted:
-		//	Uncompleted tasks
-		query = query.Where("completed_at IS NULL")
-	case models.TaskTypeCompleted:
-		//	Completed tasks
-		query = query.Where("completed_at IS NOT NULL")
-	case models.TaskTypeDeleted:
-		//	Deleted tasks
-		query = query.Unscoped().Where("deleted_at IS NOT NULL").Order("deleted_at DESC")
-	default:
-		return nil, fmt.Errorf("%s: %w", op, fmt.Errorf("invalid task type: %d", taskType))
+	if len(userIDs) > 1 {
+		query = query.Where("user_id IN ?", userIDs)
+	} else {
+		query = query.Where("user_id = ?", userIDs[0])
+	}
+
+	var conditions *gorm.DB
+
+	for _, t := range types {
+		switch t {
+		case models.TaskTypeUncompleted:
+			//	Uncompleted tasks
+			if conditions == nil {
+				conditions = db.Where("completed_at IS NULL")
+			} else {
+				conditions = conditions.Or("completed_at IS NULL")
+			}
+		case models.TaskTypeCompleted:
+			//	Completed tasks
+			if conditions == nil {
+				conditions = db.Where("completed_at IS NOT NULL")
+			} else {
+				conditions = conditions.Or("completed_at IS NOT NULL")
+			}
+		case models.TaskTypeDeleted:
+			//	Soft deleted tasks
+			query = query.Unscoped()
+
+			if conditions == nil {
+				conditions = db.Where("deleted_at IS NOT NULL")
+			} else {
+				conditions = conditions.Or("deleted_at IS NOT NULL")
+			}
+		default:
+			panic(fmt.Errorf("unknown task type: %d", t))
+		}
+	}
+
+	if conditions != nil {
+		query = query.Where(conditions)
 	}
 
 	var list []models.Task

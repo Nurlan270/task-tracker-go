@@ -15,6 +15,7 @@ COPY protos/go.mod protos/
 COPY gateway/go.mod gateway/
 COPY task-service/go.mod task-service/
 COPY user-service/go.mod user-service/
+COPY email-service/go.mod email-service/
 
 # Download dependencies
 RUN cd user-service && go mod download -x

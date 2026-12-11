@@ -68,7 +68,7 @@ func (c *closer) closeAll(ctx context.Context) {
 			log.Info("Closing resource", zap.String("name", f.name))
 
 			go func() {
-				done <- f.fn()
+				done <- f.fn() //fixme: we should pass rCtx into fn to control ctx flow
 			}()
 
 			var err error

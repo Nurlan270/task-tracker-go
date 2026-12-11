@@ -15,6 +15,7 @@ service TaskService {
   rpc Restore(RestoreRequest) returns (google.protobuf.Empty);
   rpc ToggleCompletion(ToggleCompletionRequest) returns (google.protobuf.Empty);
   rpc List(ListRequest) returns (ListResponse);
+  rpc ListByUserIDs(ListByUserIDsRequest) returns (ListByUserIDsResponse);
 }
 
 //  Create new task
@@ -78,13 +79,13 @@ enum TaskType {
   DELETED = 3;
 }
 
-//  Get list of all user's tasks
+//  Get list of user's tasks by type(s)
 message ListRequest {
-  //  Task's owner id
+  //  Tasks owner id
   uint64 user_id = 1;
 
-  //  Task's type
-  TaskType type = 2;
+  //  Tasks type(s)
+  repeated TaskType types = 2;
 }
 
 //  Task
@@ -92,17 +93,20 @@ message Task {
   //  Task's id
   uint64 id = 1;
 
+  //  Task's owner id
+  uint64 user_id = 2;
+
   //  Task's title
-  string title = 2;
+  string title = 3;
 
   //  Task's description
-  string description = 3;
+  string description = 4;
 
   //  Task's creation time
-  google.protobuf.Timestamp created_at = 4;
+  google.protobuf.Timestamp created_at = 5;
 
   //  Task's completion time
-  google.protobuf.Timestamp completed_at = 5;
+  google.protobuf.Timestamp completed_at = 6;
 }
 
 //  List of user's tasks
@@ -118,4 +122,18 @@ message ToggleCompletionRequest {
 
   //  Task owner's id
   uint64 user_id = 2;
+}
+
+//  Get list of tasks associated with list of user ids
+message ListByUserIDsRequest {
+  repeated uint64 ids = 1;
+
+  //  Tasks type(s)
+  repeated TaskType types = 2;
+}
+
+//  List of tasks associated with list of user ids
+message ListByUserIDsResponse {
+  //  List of tasks
+  repeated Task tasks = 1;
 }

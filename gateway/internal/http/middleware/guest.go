@@ -31,6 +31,8 @@ func RequireGuest() gin.HandlerFunc {
 			return
 		}
 
+		// fixme: this needs refactoring as it fails even when user has invalid refresh token
+
 		c.Next()
 	}
 }

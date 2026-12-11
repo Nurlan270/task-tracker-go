@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="x-apple-disable-message-reformatting">
+  <title>Task Tracker</title>
+  <style>
+    body { margin:0 !important; padding:0 !important; background-color:#efedf5; }
+    table { border-spacing:0; border-collapse:collapse; }
+    img { border:0; }
+    @media screen and (max-width: 640px) {
+      .email-shell { width:100% !important; }
+      .email-card { padding:28px 22px !important; }
+      .brand { font-size:35px !important; }
+      .greeting { font-size:34px !important; }
+      .body-copy { font-size:17px !important; line-height:1.5 !important; }
+    }
+  </style>
+
+</head>
+<body style="margin:0;padding:0;background-color:#efedf5;font-family:Arial,Helvetica,sans-serif;color:#606b7b;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#efedf5;">
+  <tr>
+    <td align="center" style="padding:42px 16px 24px;">
+      <table role="presentation" class="email-shell" width="1110" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:1110px;">
+        <tr>
+          <td class="brand" style="padding:0 46px 46px;text-align:left;font-family:Impact,Haettenschweiler,'Arial Narrow Bold',sans-serif;font-size:35px;line-height:1.15;font-weight:normal;color:#6558E8;">
+            Task Tracker
+          </td>
+        </tr>
+        <tr>
+          <td class="email-card" style="background-color:#ffffff;padding:54px 46px 58px;">
+            <h1 class="greeting" style="margin:0 0 72px;font-family:Arial,Helvetica,sans-serif;font-size:52px;line-height:1.2;font-weight:400;color:#606b7b;">Hi{{if .UserName}} {{.UserName}}{{end}},</h1>
+            <p class="body-copy" style="margin:0 0 28px;font-size:25px;line-height:1.45;color:#606b7b;">You have <strong style="color:#6558E8;">{{.UncompletedCount}}</strong> unfinished {{if eq .UncompletedCount 1}}task{{else}}tasks{{end}} waiting for you.</p>
+            <p style="margin:0 0 16px;font-size:22px;line-height:1.4;color:#111111;font-weight:bold;">Your unfinished tasks</p>
+            <ul style="margin:0 0 28px;padding-left:28px;font-size:20px;line-height:1.5;color:#606b7b;">
+              {{range .UncompletedTasks}}<li style="padding:0 0 8px;">{{.}}</li>{{end}}
+            </ul>
+            {{if gt .UncompletedCount (len .UncompletedTasks)}}<p style="margin:0 0 28px;font-size:17px;line-height:1.5;color:#606b7b;">And {{sub .UncompletedCount (len .UncompletedTasks)}} more {{if eq (sub .UncompletedCount (len .UncompletedTasks)) 1}}task{{else}}tasks{{end}} not shown here.</p>{{end}}
+            <p style="margin:0;font-size:20px;line-height:1.5;color:#606b7b;">Take a moment to review your list and plan your next steps.</p>
+            <p style="margin:54px 0 0;font-size:20px;line-height:1.4;color:#606b7b;">Happy tracking!<br>The Task Tracker Team</p>
+
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+</table>
+</body>
+</html>

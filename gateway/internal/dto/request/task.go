@@ -3,39 +3,39 @@ package request
 import "github.com/Nurlan270/task-tracker-go/gateway/internal/entity"
 
 type CreateTask struct {
-	UserID      uint64 `json:"user_id"     validate:"required"`
-	Title       string `json:"title"       validate:"required"`
-	Description string `json:"description"`
+	UserID      uint64 `validate:"required"`
+	Title       string `validate:"required" json:"title"`
+	Description string `                    json:"description"`
 }
 
 type UpdateTask struct {
-	TaskID      uint64 `json:"task_id"     uri:"id" validate:"required"`
-	UserID      uint64 `json:"user_id"              validate:"required"`
-	Title       string `json:"title"                validate:"required"`
-	Description string `json:"description"`
+	UserID      uint64 `validate:"required"`
+	TaskID      uint64 `validate:"required" json:"task_id"     uri:"id"`
+	Title       string `validate:"required" json:"title"`
+	Description string `                    json:"description"`
 }
 
 type SoftDeleteTask struct {
-	TaskID uint64 `json:"task_id" uri:"id" validate:"required"`
-	UserID uint64 `json:"user_id"          validate:"required"`
+	UserID uint64 `validate:"required"`
+	TaskID uint64 `validate:"required" json:"task_id" uri:"id"`
 }
 
 type BatchDeleteTask struct {
-	IDs    []uint64 `json:"ids"     validate:"required"`
-	UserID uint64   `json:"user_id" validate:"required"`
+	UserID uint64   `validate:"required"`
+	IDs    []uint64 `validate:"required" json:"ids"`
 }
 
 type RestoreTask struct {
-	TaskID uint64 `json:"task_id" uri:"id" validate:"required"`
-	UserID uint64 `json:"user_id"          validate:"required"`
+	UserID uint64 `validate:"required"`
+	TaskID uint64 `validate:"required" json:"task_id" uri:"id"`
 }
 
 type ListTask struct {
-	UserID uint64          `json:"user_id" validate:"required"`
-	Type   entity.TaskType `json:"type"    validate:"required,taskType" form:"type"`
+	UserID uint64            `validate:"required"`
+	Types  []entity.TaskType `validate:"required,dive,taskType" collection_format:"csv" form:"type"`
 }
 
 type ToggleCompletion struct {
-	TaskID uint64 `json:"task_id" uri:"id" validate:"required"`
-	UserID uint64 `json:"user_id"          validate:"required"`
+	UserID uint64 `validate:"required"`
+	TaskID uint64 `validate:"required" json:"task_id" uri:"id"`
 }

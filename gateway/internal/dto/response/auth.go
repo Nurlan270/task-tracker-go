@@ -2,6 +2,8 @@ package response
 
 import (
 	"time"
+
+	"github.com/Nurlan270/task-tracker-go/gateway/internal/entity"
 )
 
 type Register struct {
@@ -23,7 +25,5 @@ type Refresh struct {
 }
 
 type GetUser struct {
-	ID    uint64 `json:"id"`
-	Name  string `json:"name"`
-	Email string `json:"email"`
+	User *entity.User `json:"user"`
 }

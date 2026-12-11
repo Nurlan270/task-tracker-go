@@ -16,13 +16,15 @@ import (
 )
 
 func ErrorHandler() gin.HandlerFunc {
+	log := logger.Get().SetOp("http.middleware.error.ErrorHandler")
+
 	return func(c *gin.Context) {
 		c.Next() //	Process the request first
 
 		ctx := c.Request.Context()
 		if ctx != nil && ctx.Err() != nil {
 			//	If request context has an error - don't write anything into response
-			logger.Get().Warn(
+			log.Warn(
 				"Request context has an error. Nothing will be written to response",
 				zap.Error(ctx.Err()),
 			)

@@ -377,13 +377,13 @@ func (x *BatchDeleteRequest) GetUserId() uint64 {
 	return 0
 }
 
-// Get list of all user's tasks
+// Get list of user's tasks by type(s)
 type ListRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Task's owner id
+	// Tasks owner id
 	UserId uint64 `protobuf:"varint,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
-	// Task's type
-	Type          TaskType `protobuf:"varint,2,opt,name=type,proto3,enum=task.v1.TaskType" json:"type,omitempty"`
+	// Tasks type(s)
+	Types         []TaskType `protobuf:"varint,2,rep,packed,name=types,proto3,enum=task.v1.TaskType" json:"types,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -425,11 +425,11 @@ func (x *ListRequest) GetUserId() uint64 {
 	return 0
 }
 
-func (x *ListRequest) GetType() TaskType {
+func (x *ListRequest) GetTypes() []TaskType {
 	if x != nil {
-		return x.Type
+		return x.Types
 	}
-	return TaskType_UNKNOWN
+	return nil
 }
 
 // Task
@@ -437,14 +437,16 @@ type Task struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Task's id
 	Id uint64 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	// Task's owner id
+	UserId uint64 `protobuf:"varint,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
 	// Task's title
-	Title string `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`
+	Title string `protobuf:"bytes,3,opt,name=title,proto3" json:"title,omitempty"`
 	// Task's description
-	Description string `protobuf:"bytes,3,opt,name=description,proto3" json:"description,omitempty"`
+	Description string `protobuf:"bytes,4,opt,name=description,proto3" json:"description,omitempty"`
 	// Task's creation time
-	CreatedAt *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	CreatedAt *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
 	// Task's completion time
-	CompletedAt   *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=completed_at,json=completedAt,proto3" json:"completed_at,omitempty"`
+	CompletedAt   *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=completed_at,json=completedAt,proto3" json:"completed_at,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -482,6 +484,13 @@ func (*Task) Descriptor() ([]byte, []int) {
 func (x *Task) GetId() uint64 {
 	if x != nil {
 		return x.Id
+	}
+	return 0
+}
+
+func (x *Task) GetUserId() uint64 {
+	if x != nil {
+		return x.UserId
 	}
 	return 0
 }
@@ -615,6 +624,106 @@ func (x *ToggleCompletionRequest) GetUserId() uint64 {
 	return 0
 }
 
+// Get list of tasks associated with list of user ids
+type ListByUserIDsRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Ids   []uint64               `protobuf:"varint,1,rep,packed,name=ids,proto3" json:"ids,omitempty"`
+	// Tasks type(s)
+	Types         []TaskType `protobuf:"varint,2,rep,packed,name=types,proto3,enum=task.v1.TaskType" json:"types,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListByUserIDsRequest) Reset() {
+	*x = ListByUserIDsRequest{}
+	mi := &file_task_v1_task_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListByUserIDsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListByUserIDsRequest) ProtoMessage() {}
+
+func (x *ListByUserIDsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_task_v1_task_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListByUserIDsRequest.ProtoReflect.Descriptor instead.
+func (*ListByUserIDsRequest) Descriptor() ([]byte, []int) {
+	return file_task_v1_task_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *ListByUserIDsRequest) GetIds() []uint64 {
+	if x != nil {
+		return x.Ids
+	}
+	return nil
+}
+
+func (x *ListByUserIDsRequest) GetTypes() []TaskType {
+	if x != nil {
+		return x.Types
+	}
+	return nil
+}
+
+// List of tasks associated with list of user ids
+type ListByUserIDsResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// List of tasks
+	Tasks         []*Task `protobuf:"bytes,1,rep,name=tasks,proto3" json:"tasks,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListByUserIDsResponse) Reset() {
+	*x = ListByUserIDsResponse{}
+	mi := &file_task_v1_task_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListByUserIDsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListByUserIDsResponse) ProtoMessage() {}
+
+func (x *ListByUserIDsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_task_v1_task_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListByUserIDsResponse.ProtoReflect.Descriptor instead.
+func (*ListByUserIDsResponse) Descriptor() ([]byte, []int) {
+	return file_task_v1_task_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *ListByUserIDsResponse) GetTasks() []*Task {
+	if x != nil {
+		return x.Tasks
+	}
+	return nil
+}
+
 var File_task_v1_task_proto protoreflect.FileDescriptor
 
 const file_task_v1_task_proto_rawDesc = "" +
@@ -637,27 +746,33 @@ const file_task_v1_task_proto_rawDesc = "" +
 	"\auser_id\x18\x02 \x01(\x04R\x06userId\"?\n" +
 	"\x12BatchDeleteRequest\x12\x10\n" +
 	"\x03ids\x18\x01 \x03(\x04R\x03ids\x12\x17\n" +
-	"\auser_id\x18\x02 \x01(\x04R\x06userId\"M\n" +
+	"\auser_id\x18\x02 \x01(\x04R\x06userId\"O\n" +
 	"\vListRequest\x12\x17\n" +
-	"\auser_id\x18\x01 \x01(\x04R\x06userId\x12%\n" +
-	"\x04type\x18\x02 \x01(\x0e2\x11.task.v1.TaskTypeR\x04type\"\xc8\x01\n" +
+	"\auser_id\x18\x01 \x01(\x04R\x06userId\x12'\n" +
+	"\x05types\x18\x02 \x03(\x0e2\x11.task.v1.TaskTypeR\x05types\"\xe1\x01\n" +
 	"\x04Task\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\x04R\x02id\x12\x14\n" +
-	"\x05title\x18\x02 \x01(\tR\x05title\x12 \n" +
-	"\vdescription\x18\x03 \x01(\tR\vdescription\x129\n" +
+	"\x02id\x18\x01 \x01(\x04R\x02id\x12\x17\n" +
+	"\auser_id\x18\x02 \x01(\x04R\x06userId\x12\x14\n" +
+	"\x05title\x18\x03 \x01(\tR\x05title\x12 \n" +
+	"\vdescription\x18\x04 \x01(\tR\vdescription\x129\n" +
 	"\n" +
-	"created_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x12=\n" +
-	"\fcompleted_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\vcompletedAt\"3\n" +
+	"created_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x12=\n" +
+	"\fcompleted_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\vcompletedAt\"3\n" +
 	"\fListResponse\x12#\n" +
 	"\x05tasks\x18\x01 \x03(\v2\r.task.v1.TaskR\x05tasks\"K\n" +
 	"\x17ToggleCompletionRequest\x12\x17\n" +
 	"\atask_id\x18\x01 \x01(\x04R\x06taskId\x12\x17\n" +
-	"\auser_id\x18\x02 \x01(\x04R\x06userId*D\n" +
+	"\auser_id\x18\x02 \x01(\x04R\x06userId\"Q\n" +
+	"\x14ListByUserIDsRequest\x12\x10\n" +
+	"\x03ids\x18\x01 \x03(\x04R\x03ids\x12'\n" +
+	"\x05types\x18\x02 \x03(\x0e2\x11.task.v1.TaskTypeR\x05types\"<\n" +
+	"\x15ListByUserIDsResponse\x12#\n" +
+	"\x05tasks\x18\x01 \x03(\v2\r.task.v1.TaskR\x05tasks*D\n" +
 	"\bTaskType\x12\v\n" +
 	"\aUNKNOWN\x10\x00\x12\x0f\n" +
 	"\vUNCOMPLETED\x10\x01\x12\r\n" +
 	"\tCOMPLETED\x10\x02\x12\v\n" +
-	"\aDELETED\x10\x032\xc6\x03\n" +
+	"\aDELETED\x10\x032\x96\x04\n" +
 	"\vTaskService\x128\n" +
 	"\x06Create\x12\x16.task.v1.CreateRequest\x1a\x16.google.protobuf.Empty\x128\n" +
 	"\x06Update\x12\x16.task.v1.UpdateRequest\x1a\x16.google.protobuf.Empty\x12@\n" +
@@ -666,7 +781,8 @@ const file_task_v1_task_proto_rawDesc = "" +
 	"\vBatchDelete\x12\x1b.task.v1.BatchDeleteRequest\x1a\x16.google.protobuf.Empty\x12:\n" +
 	"\aRestore\x12\x17.task.v1.RestoreRequest\x1a\x16.google.protobuf.Empty\x12L\n" +
 	"\x10ToggleCompletion\x12 .task.v1.ToggleCompletionRequest\x1a\x16.google.protobuf.Empty\x123\n" +
-	"\x04List\x12\x14.task.v1.ListRequest\x1a\x15.task.v1.ListResponseBGZEgithub.com/Nurlan270/task-tracker-go/protos/gen/proto/task/v1;task_v1b\x06proto3"
+	"\x04List\x12\x14.task.v1.ListRequest\x1a\x15.task.v1.ListResponse\x12N\n" +
+	"\rListByUserIDs\x12\x1d.task.v1.ListByUserIDsRequest\x1a\x1e.task.v1.ListByUserIDsResponseBGZEgithub.com/Nurlan270/task-tracker-go/protos/gen/proto/task/v1;task_v1b\x06proto3"
 
 var (
 	file_task_v1_task_proto_rawDescOnce sync.Once
@@ -681,7 +797,7 @@ func file_task_v1_task_proto_rawDescGZIP() []byte {
 }
 
 var file_task_v1_task_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_task_v1_task_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
+var file_task_v1_task_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
 var file_task_v1_task_proto_goTypes = []any{
 	(TaskType)(0),                   // 0: task.v1.TaskType
 	(*CreateRequest)(nil),           // 1: task.v1.CreateRequest
@@ -693,33 +809,39 @@ var file_task_v1_task_proto_goTypes = []any{
 	(*Task)(nil),                    // 7: task.v1.Task
 	(*ListResponse)(nil),            // 8: task.v1.ListResponse
 	(*ToggleCompletionRequest)(nil), // 9: task.v1.ToggleCompletionRequest
-	(*timestamppb.Timestamp)(nil),   // 10: google.protobuf.Timestamp
-	(*emptypb.Empty)(nil),           // 11: google.protobuf.Empty
+	(*ListByUserIDsRequest)(nil),    // 10: task.v1.ListByUserIDsRequest
+	(*ListByUserIDsResponse)(nil),   // 11: task.v1.ListByUserIDsResponse
+	(*timestamppb.Timestamp)(nil),   // 12: google.protobuf.Timestamp
+	(*emptypb.Empty)(nil),           // 13: google.protobuf.Empty
 }
 var file_task_v1_task_proto_depIdxs = []int32{
-	0,  // 0: task.v1.ListRequest.type:type_name -> task.v1.TaskType
-	10, // 1: task.v1.Task.created_at:type_name -> google.protobuf.Timestamp
-	10, // 2: task.v1.Task.completed_at:type_name -> google.protobuf.Timestamp
+	0,  // 0: task.v1.ListRequest.types:type_name -> task.v1.TaskType
+	12, // 1: task.v1.Task.created_at:type_name -> google.protobuf.Timestamp
+	12, // 2: task.v1.Task.completed_at:type_name -> google.protobuf.Timestamp
 	7,  // 3: task.v1.ListResponse.tasks:type_name -> task.v1.Task
-	1,  // 4: task.v1.TaskService.Create:input_type -> task.v1.CreateRequest
-	2,  // 5: task.v1.TaskService.Update:input_type -> task.v1.UpdateRequest
-	3,  // 6: task.v1.TaskService.SoftDelete:input_type -> task.v1.SoftDeleteRequest
-	5,  // 7: task.v1.TaskService.BatchDelete:input_type -> task.v1.BatchDeleteRequest
-	4,  // 8: task.v1.TaskService.Restore:input_type -> task.v1.RestoreRequest
-	9,  // 9: task.v1.TaskService.ToggleCompletion:input_type -> task.v1.ToggleCompletionRequest
-	6,  // 10: task.v1.TaskService.List:input_type -> task.v1.ListRequest
-	11, // 11: task.v1.TaskService.Create:output_type -> google.protobuf.Empty
-	11, // 12: task.v1.TaskService.Update:output_type -> google.protobuf.Empty
-	11, // 13: task.v1.TaskService.SoftDelete:output_type -> google.protobuf.Empty
-	11, // 14: task.v1.TaskService.BatchDelete:output_type -> google.protobuf.Empty
-	11, // 15: task.v1.TaskService.Restore:output_type -> google.protobuf.Empty
-	11, // 16: task.v1.TaskService.ToggleCompletion:output_type -> google.protobuf.Empty
-	8,  // 17: task.v1.TaskService.List:output_type -> task.v1.ListResponse
-	11, // [11:18] is the sub-list for method output_type
-	4,  // [4:11] is the sub-list for method input_type
-	4,  // [4:4] is the sub-list for extension type_name
-	4,  // [4:4] is the sub-list for extension extendee
-	0,  // [0:4] is the sub-list for field type_name
+	0,  // 4: task.v1.ListByUserIDsRequest.types:type_name -> task.v1.TaskType
+	7,  // 5: task.v1.ListByUserIDsResponse.tasks:type_name -> task.v1.Task
+	1,  // 6: task.v1.TaskService.Create:input_type -> task.v1.CreateRequest
+	2,  // 7: task.v1.TaskService.Update:input_type -> task.v1.UpdateRequest
+	3,  // 8: task.v1.TaskService.SoftDelete:input_type -> task.v1.SoftDeleteRequest
+	5,  // 9: task.v1.TaskService.BatchDelete:input_type -> task.v1.BatchDeleteRequest
+	4,  // 10: task.v1.TaskService.Restore:input_type -> task.v1.RestoreRequest
+	9,  // 11: task.v1.TaskService.ToggleCompletion:input_type -> task.v1.ToggleCompletionRequest
+	6,  // 12: task.v1.TaskService.List:input_type -> task.v1.ListRequest
+	10, // 13: task.v1.TaskService.ListByUserIDs:input_type -> task.v1.ListByUserIDsRequest
+	13, // 14: task.v1.TaskService.Create:output_type -> google.protobuf.Empty
+	13, // 15: task.v1.TaskService.Update:output_type -> google.protobuf.Empty
+	13, // 16: task.v1.TaskService.SoftDelete:output_type -> google.protobuf.Empty
+	13, // 17: task.v1.TaskService.BatchDelete:output_type -> google.protobuf.Empty
+	13, // 18: task.v1.TaskService.Restore:output_type -> google.protobuf.Empty
+	13, // 19: task.v1.TaskService.ToggleCompletion:output_type -> google.protobuf.Empty
+	8,  // 20: task.v1.TaskService.List:output_type -> task.v1.ListResponse
+	11, // 21: task.v1.TaskService.ListByUserIDs:output_type -> task.v1.ListByUserIDsResponse
+	14, // [14:22] is the sub-list for method output_type
+	6,  // [6:14] is the sub-list for method input_type
+	6,  // [6:6] is the sub-list for extension type_name
+	6,  // [6:6] is the sub-list for extension extendee
+	0,  // [0:6] is the sub-list for field type_name
 }
 
 func init() { file_task_v1_task_proto_init() }
@@ -733,7 +855,7 @@ func file_task_v1_task_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_task_v1_task_proto_rawDesc), len(file_task_v1_task_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   9,
+			NumMessages:   11,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

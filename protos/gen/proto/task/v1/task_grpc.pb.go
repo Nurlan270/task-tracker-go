@@ -27,6 +27,7 @@ const (
 	TaskService_Restore_FullMethodName          = "/task.v1.TaskService/Restore"
 	TaskService_ToggleCompletion_FullMethodName = "/task.v1.TaskService/ToggleCompletion"
 	TaskService_List_FullMethodName             = "/task.v1.TaskService/List"
+	TaskService_ListByUserIDs_FullMethodName    = "/task.v1.TaskService/ListByUserIDs"
 )
 
 // TaskServiceClient is the client API for TaskService service.
@@ -40,6 +41,7 @@ type TaskServiceClient interface {
 	Restore(ctx context.Context, in *RestoreRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	ToggleCompletion(ctx context.Context, in *ToggleCompletionRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	List(ctx context.Context, in *ListRequest, opts ...grpc.CallOption) (*ListResponse, error)
+	ListByUserIDs(ctx context.Context, in *ListByUserIDsRequest, opts ...grpc.CallOption) (*ListByUserIDsResponse, error)
 }
 
 type taskServiceClient struct {
@@ -120,6 +122,16 @@ func (c *taskServiceClient) List(ctx context.Context, in *ListRequest, opts ...g
 	return out, nil
 }
 
+func (c *taskServiceClient) ListByUserIDs(ctx context.Context, in *ListByUserIDsRequest, opts ...grpc.CallOption) (*ListByUserIDsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListByUserIDsResponse)
+	err := c.cc.Invoke(ctx, TaskService_ListByUserIDs_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // TaskServiceServer is the server API for TaskService service.
 // All implementations must embed UnimplementedTaskServiceServer
 // for forward compatibility.
@@ -131,6 +143,7 @@ type TaskServiceServer interface {
 	Restore(context.Context, *RestoreRequest) (*emptypb.Empty, error)
 	ToggleCompletion(context.Context, *ToggleCompletionRequest) (*emptypb.Empty, error)
 	List(context.Context, *ListRequest) (*ListResponse, error)
+	ListByUserIDs(context.Context, *ListByUserIDsRequest) (*ListByUserIDsResponse, error)
 	mustEmbedUnimplementedTaskServiceServer()
 }
 
@@ -161,6 +174,9 @@ func (UnimplementedTaskServiceServer) ToggleCompletion(context.Context, *ToggleC
 }
 func (UnimplementedTaskServiceServer) List(context.Context, *ListRequest) (*ListResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method List not implemented")
+}
+func (UnimplementedTaskServiceServer) ListByUserIDs(context.Context, *ListByUserIDsRequest) (*ListByUserIDsResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListByUserIDs not implemented")
 }
 func (UnimplementedTaskServiceServer) mustEmbedUnimplementedTaskServiceServer() {}
 func (UnimplementedTaskServiceServer) testEmbeddedByValue()                     {}
@@ -309,6 +325,24 @@ func _TaskService_List_Handler(srv interface{}, ctx context.Context, dec func(in
 	return interceptor(ctx, in, info, handler)
 }
 
+func _TaskService_ListByUserIDs_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListByUserIDsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TaskServiceServer).ListByUserIDs(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: TaskService_ListByUserIDs_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TaskServiceServer).ListByUserIDs(ctx, req.(*ListByUserIDsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // TaskService_ServiceDesc is the grpc.ServiceDesc for TaskService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -343,6 +377,10 @@ var TaskService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "List",
 			Handler:    _TaskService_List_Handler,
+		},
+		{
+			MethodName: "ListByUserIDs",
+			Handler:    _TaskService_ListByUserIDs_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

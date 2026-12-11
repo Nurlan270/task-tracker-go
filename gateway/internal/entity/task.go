@@ -22,16 +22,26 @@ const (
 	TaskTypeDeleted     TaskType = "deleted"
 )
 
-// ToProto converts TaskType from string to proto representation.
-func (t TaskType) ToProto() taskV1.TaskType {
-	switch t {
-	case TaskTypeUncompleted:
-		return taskV1.TaskType_UNCOMPLETED
-	case TaskTypeCompleted:
-		return taskV1.TaskType_COMPLETED
-	case TaskTypeDeleted:
-		return taskV1.TaskType_DELETED
-	default:
-		panic("unable to convert to proto: invalid task type")
+// ToProtoTaskTypes converts slice of TaskType from string to proto representation.
+func ToProtoTaskTypes(types []TaskType) []taskV1.TaskType {
+	protoTypes := make([]taskV1.TaskType, 0, len(types))
+
+	for _, t := range types {
+		var pt taskV1.TaskType
+
+		switch t {
+		case TaskTypeUncompleted:
+			pt = taskV1.TaskType_UNCOMPLETED
+		case TaskTypeCompleted:
+			pt = taskV1.TaskType_COMPLETED
+		case TaskTypeDeleted:
+			pt = taskV1.TaskType_DELETED
+		default:
+			pt = taskV1.TaskType_UNKNOWN
+		}
+
+		protoTypes = append(protoTypes, pt)
 	}
+
+	return protoTypes
 }

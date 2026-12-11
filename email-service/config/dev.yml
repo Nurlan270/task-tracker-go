@@ -1,0 +1,25 @@
+app:
+  env: "dev"
+  name: "email-service"
+
+kafka:
+  brokers:
+    - kafka-1:9092
+    - kafka-2:9092
+    - kafka-3:9092
+  topics:
+    - "users"
+
+database:
+  host: postgres
+  port: 5432
+  max_open_conns: 35
+  max_idle_conns: 15
+
+user_service:
+  host: user-service
+  port: 7070
+
+task_service:
+  host: task-service
+  port: 6060

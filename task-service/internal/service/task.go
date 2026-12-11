@@ -17,19 +17,28 @@ import (
 	"github.com/Nurlan270/task-tracker-go/task-service/internal/grpc/dto/response"
 	"github.com/Nurlan270/task-tracker-go/task-service/internal/grpc/message"
 	"github.com/Nurlan270/task-tracker-go/task-service/internal/models"
-	"github.com/Nurlan270/task-tracker-go/task-service/internal/repository"
 
 	taskV1 "github.com/Nurlan270/task-tracker-go/protos/gen/proto/task/v1"
 )
+
+type TaskRepository interface {
+	Create(ctx context.Context, task *models.Task) error
+	Update(ctx context.Context, task *models.Task) error
+	SoftDelete(ctx context.Context, task *models.Task) error
+	Restore(ctx context.Context, task *models.Task) error
+	BatchDelete(ctx context.Context, userID uint64, ids []uint64) error
+	List(ctx context.Context, types []models.TaskType, userIDs ...uint64) ([]models.Task, error)
+	ToggleCompletion(ctx context.Context, task *models.Task) error
+}
 
 type TaskService struct {
 	taskV1.UnimplementedTaskServiceServer
 
 	validate *validator.Validate
-	taskRepo repository.TaskRepository
+	taskRepo TaskRepository
 }
 
-func NewTaskService(validate *validator.Validate, taskRepo repository.TaskRepository) *TaskService {
+func NewTaskService(validate *validator.Validate, taskRepo TaskRepository) *TaskService {
 	return &TaskService{
 		validate: validate,
 		taskRepo: taskRepo,
@@ -118,8 +127,10 @@ func (s *TaskService) Update(ctx context.Context, r *taskV1.UpdateRequest) (*emp
 	return nil, nil
 }
 
-//nolint:dupl
-func (s *TaskService) SoftDelete(ctx context.Context, r *taskV1.SoftDeleteRequest) (*emptypb.Empty, error) {
+func (s *TaskService) SoftDelete( //nolint:dupl
+	ctx context.Context,
+	r *taskV1.SoftDeleteRequest,
+) (*emptypb.Empty, error) {
 	log := logger.Get().SetOp("service.task.SoftDelete")
 
 	body := &request.SoftDeleteTask{
@@ -151,7 +162,7 @@ func (s *TaskService) SoftDelete(ctx context.Context, r *taskV1.SoftDeleteReques
 			return nil, status.Error(codes.NotFound, message.ErrTaskNotFound)
 		}
 
-		log.Error("failed to delete task", zap.Error(err))
+		log.Error("failed to soft delete task", zap.Error(err))
 
 		return nil, status.Error(codes.Internal, message.ErrInternal)
 	}
@@ -186,7 +197,7 @@ func (s *TaskService) BatchDelete(ctx context.Context, r *taskV1.BatchDeleteRequ
 			return nil, status.Error(codes.NotFound, message.ErrTaskNotFound)
 		}
 
-		log.Error("failed to delete task", zap.Error(err))
+		log.Error("failed to batch delete tasks", zap.Error(err))
 
 		return nil, status.Error(codes.Internal, message.ErrInternal)
 	}
@@ -194,8 +205,10 @@ func (s *TaskService) BatchDelete(ctx context.Context, r *taskV1.BatchDeleteRequ
 	return nil, nil
 }
 
-//nolint:dupl
-func (s *TaskService) Restore(ctx context.Context, r *taskV1.RestoreRequest) (*emptypb.Empty, error) {
+func (s *TaskService) Restore( //nolint:dupl
+	ctx context.Context,
+	r *taskV1.RestoreRequest,
+) (*emptypb.Empty, error) {
 	log := logger.Get().SetOp("service.task.Restore")
 
 	body := &request.RestoreTask{
@@ -221,13 +234,13 @@ func (s *TaskService) Restore(ctx context.Context, r *taskV1.RestoreRequest) (*e
 		UserID: body.UserID,
 	}
 
-	//	Delete task
+	//	Restore task
 	if err := s.taskRepo.Restore(ctx, task); err != nil {
 		if errors.Is(err, errs.ErrTaskNotFound) {
 			return nil, status.Error(codes.NotFound, message.ErrTaskNotFound)
 		}
 
-		log.Error("failed to delete task", zap.Error(err))
+		log.Error("failed to restore task", zap.Error(err))
 
 		return nil, status.Error(codes.Internal, message.ErrInternal)
 	}
@@ -235,12 +248,15 @@ func (s *TaskService) Restore(ctx context.Context, r *taskV1.RestoreRequest) (*e
 	return nil, nil
 }
 
-func (s *TaskService) List(ctx context.Context, r *taskV1.ListRequest) (*taskV1.ListResponse, error) {
+func (s *TaskService) List( //nolint:dupl
+	ctx context.Context,
+	r *taskV1.ListRequest,
+) (*taskV1.ListResponse, error) {
 	log := logger.Get().SetOp("service.task.List")
 
 	body := &request.ListTask{
 		UserID: r.GetUserId(),
-		Type:   models.TaskType(r.GetType()),
+		Types:  models.ToTaskTypes(r.GetTypes()),
 	}
 
 	//	Validate request body
@@ -257,7 +273,7 @@ func (s *TaskService) List(ctx context.Context, r *taskV1.ListRequest) (*taskV1.
 	}
 
 	//	Get tasks list
-	list, err := s.taskRepo.List(ctx, body.UserID, body.Type)
+	list, err := s.taskRepo.List(ctx, body.Types, body.UserID)
 	if err != nil {
 		log.Error("failed to get list of tasks", zap.Error(err))
 
@@ -265,8 +281,7 @@ func (s *TaskService) List(ctx context.Context, r *taskV1.ListRequest) (*taskV1.
 	}
 
 	if len(list) == 0 {
-		//	No tasks were found
-		return nil, nil
+		return nil, nil //	No tasks were found
 	}
 
 	tasks := make([]*taskV1.Task, 0, len(list))
@@ -281,6 +296,7 @@ func (s *TaskService) List(ctx context.Context, r *taskV1.ListRequest) (*taskV1.
 
 		tasks = append(tasks, &taskV1.Task{
 			Id:          task.ID,
+			UserId:      task.UserID,
 			Title:       task.Title,
 			Description: task.Description,
 			CreatedAt:   timestamppb.New(task.CreatedAt),
@@ -291,8 +307,66 @@ func (s *TaskService) List(ctx context.Context, r *taskV1.ListRequest) (*taskV1.
 	return &taskV1.ListResponse{Tasks: tasks}, nil
 }
 
-//nolint:dupl
-func (s *TaskService) ToggleCompletion(
+func (s *TaskService) ListByUserIDs( //nolint:dupl
+	ctx context.Context,
+	r *taskV1.ListByUserIDsRequest,
+) (*taskV1.ListByUserIDsResponse, error) {
+	log := logger.Get().SetOp("service.task.ListByUserIDs")
+
+	body := &request.ListTaskByUserIDs{
+		IDs:   r.GetIds(),
+		Types: models.ToTaskTypes(r.GetTypes()),
+	}
+
+	//	Validate request body
+	if err := s.validate.Struct(body); err != nil {
+		var validationErr *validator.ErrValidation
+
+		if !errors.As(err, &validationErr) {
+			log.Error("internal validation error", zap.Error(err))
+
+			return nil, status.Error(codes.Internal, message.ErrInternal)
+		}
+
+		return nil, response.ToGRPCValidationErr(err)
+	}
+
+	//	Get tasks list
+	list, err := s.taskRepo.List(ctx, body.Types, body.IDs...)
+	if err != nil {
+		log.Error("failed to get list of tasks", zap.Error(err))
+
+		return nil, status.Error(codes.Internal, message.ErrInternal)
+	}
+
+	if len(list) == 0 {
+		return nil, nil //	No tasks were found
+	}
+
+	tasks := make([]*taskV1.Task, 0, len(list))
+
+	//	Convert list of tasks into list of gRPC tasks
+	for _, task := range list {
+		var completedAt *timestamppb.Timestamp
+
+		if task.CompletedAt != nil {
+			completedAt = timestamppb.New(*task.CompletedAt)
+		}
+
+		tasks = append(tasks, &taskV1.Task{
+			Id:          task.ID,
+			UserId:      task.UserID,
+			Title:       task.Title,
+			Description: task.Description,
+			CreatedAt:   timestamppb.New(task.CreatedAt),
+			CompletedAt: completedAt,
+		})
+	}
+
+	return &taskV1.ListByUserIDsResponse{Tasks: tasks}, nil
+}
+
+func (s *TaskService) ToggleCompletion( //nolint:dupl
 	ctx context.Context,
 	r *taskV1.ToggleCompletionRequest,
 ) (*emptypb.Empty, error) {

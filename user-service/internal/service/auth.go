@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"errors"
+	"fmt"
 
 	"github.com/Nurlan270/task-tracker-go/common/hasher"
 	"github.com/Nurlan270/task-tracker-go/common/logger"
@@ -19,6 +20,7 @@ import (
 	"github.com/Nurlan270/task-tracker-go/user-service/internal/grpc/dto/response"
 	"github.com/Nurlan270/task-tracker-go/user-service/internal/grpc/message"
 	"github.com/Nurlan270/task-tracker-go/user-service/internal/jwt"
+	"github.com/Nurlan270/task-tracker-go/user-service/internal/kafka"
 	"github.com/Nurlan270/task-tracker-go/user-service/internal/models"
 
 	ctxlib "github.com/Nurlan270/task-tracker-go/common/context"
@@ -28,12 +30,18 @@ import (
 type UserRepository interface {
 	Create(ctx context.Context, user *models.User) (uint, error)
 	FindByEmail(ctx context.Context, email string) (models.User, error)
+	ListAllUsers(ctx context.Context) ([]models.User, error)
 }
 
 type TokenRepository interface {
 	CreateRefresh(ctx context.Context, token *models.RefreshToken) error
 	MarkRefreshAsRevokedByHash(ctx context.Context, hash string) error
 	GetRefreshByHashWithUser(ctx context.Context, hash string) (models.RefreshToken, error)
+}
+
+type EventRepository interface {
+	Create(ctx context.Context, event *models.Event) error
+	MarkAsPublished(ctx context.Context, id uint64) error
 }
 
 type AuthService struct {
@@ -45,6 +53,7 @@ type AuthService struct {
 	db           *gorm.DB
 	userRepo     UserRepository
 	tokenRepo    TokenRepository
+	eventRepo    EventRepository
 }
 
 func NewAuthService(
@@ -54,6 +63,7 @@ func NewAuthService(
 	db *gorm.DB,
 	userRepo UserRepository,
 	tokenRepo TokenRepository,
+	eventRepo EventRepository,
 ) *AuthService {
 	return &AuthService{
 		validator:    validator,
@@ -62,6 +72,7 @@ func NewAuthService(
 		db:           db,
 		userRepo:     userRepo,
 		tokenRepo:    tokenRepo,
+		eventRepo:    eventRepo,
 	}
 }
 
@@ -145,6 +156,23 @@ func (s *AuthService) Register(
 		//	Insert refresh token into DB
 		if err = s.tokenRepo.CreateRefresh(txCtx, refresh); err != nil {
 			log.Error("failed to create refresh token", zap.Error(err))
+
+			return status.Error(codes.Internal, message.ErrInternal)
+		}
+
+		//	Outbox
+
+		//	Build user.registered event
+		event := models.NewEvent(
+			fmt.Sprintf("user-%d", uid),
+			kafka.TopicUsers,
+			kafka.EventTypeUserRegistered,
+			models.EventData{"email": user.Email},
+		)
+
+		//	Insert user.registered event
+		if err = s.eventRepo.Create(txCtx, event); err != nil {
+			log.Error("failed to create event", zap.Error(err))
 
 			return status.Error(codes.Internal, message.ErrInternal)
 		}
@@ -417,8 +445,40 @@ func (s *AuthService) GetUser(
 	}
 
 	return &userV1.GetUserResponse{
-		Id:    uint64(claims["user_id"].(float64)),
-		Name:  claims["name"].(string),
-		Email: claims["email"].(string),
+		User: &userV1.User{
+			Id:    uint64(claims["user_id"].(float64)),
+			Name:  claims["name"].(string),
+			Email: claims["email"].(string),
+		},
+	}, nil
+}
+
+func (s *AuthService) GetAllUsers(
+	ctx context.Context,
+	_ *emptypb.Empty,
+) (*userV1.GetAllUsersResponse, error) {
+	log := logger.Get().SetOp("User") //todo: replace with full op path
+
+	//	Get a list of users
+	users, err := s.userRepo.ListAllUsers(ctx)
+	if err != nil {
+		log.Error("failed to get list of user ids", zap.Error(err))
+
+		return nil, status.Error(codes.Internal, message.ErrInternal)
+	}
+
+	ptUsers := make([]*userV1.User, 0, len(users))
+
+	//	Convert into gRPC Users slice
+	for _, user := range users {
+		ptUsers = append(ptUsers, &userV1.User{
+			Id:    uint64(user.ID),
+			Name:  user.Name,
+			Email: user.Email,
+		})
+	}
+
+	return &userV1.GetAllUsersResponse{
+		Users: ptUsers,
 	}, nil
 }

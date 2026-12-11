@@ -32,8 +32,13 @@ type RestoreTask struct {
 }
 
 type ListTask struct {
-	UserID uint64          `json:"user_id" validate:"required"`
-	Type   models.TaskType `json:"type"    validate:"required,taskType"`
+	UserID uint64            `json:"user_id" validate:"required"`
+	Types  []models.TaskType `json:"types"   validate:"required,dive,taskType"`
+}
+
+type ListTaskByUserIDs struct {
+	IDs   []uint64          `json:"ids"   validate:"required"`
+	Types []models.TaskType `json:"types" validate:"required,dive,taskType"`
 }
 
 type ToggleCompletion struct {

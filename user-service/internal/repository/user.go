@@ -9,4 +9,5 @@ import (
 type UserRepository interface {
 	Create(ctx context.Context, user *models.User) (uint, error)
 	FindByEmail(ctx context.Context, email string) (models.User, error)
+	ListAllUsers(ctx context.Context) ([]models.User, error)
 }

@@ -9,6 +9,8 @@ import (
 	"github.com/joho/godotenv"
 )
 
+//todo: fix method names and their descriptions, they don't reflect them
+
 // MustLoad fills config with data from configuration file and .env file.
 //
 // It will panic if there's an error while loading the config.

@@ -5,6 +5,7 @@ import (
 
 	"github.com/Nurlan270/task-tracker-go/gateway/internal/dto/request"
 	"github.com/Nurlan270/task-tracker-go/gateway/internal/dto/response"
+	"github.com/Nurlan270/task-tracker-go/gateway/internal/entity"
 
 	userV1 "github.com/Nurlan270/task-tracker-go/protos/gen/proto/user/v1"
 )
@@ -29,8 +30,6 @@ func (s *AuthService) Register(ctx context.Context, req *request.Register) (resp
 	if err != nil {
 		return response.Register{}, err
 	}
-
-	//todo: here we'll send email to user through email service in future
 
 	return response.Register{
 		AccessToken:  resp.AccessToken,
@@ -90,8 +89,10 @@ func (s *AuthService) GetUser(ctx context.Context, req *request.GetUser) (respon
 	}
 
 	return response.GetUser{
-		ID:    resp.Id,
-		Name:  resp.Name,
-		Email: resp.Email,
+		User: &entity.User{
+			ID:    resp.User.Id,
+			Name:  resp.User.Name,
+			Email: resp.User.Email,
+		},
 	}, nil
 }

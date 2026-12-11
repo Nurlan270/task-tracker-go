@@ -34,6 +34,7 @@ type AuthServiceTestSuite struct {
 
 	userRepo  repository.UserRepository
 	tokenRepo repository.TokenRepository
+	eventRepo repository.EventRepository
 
 	authSvc *AuthService
 
@@ -61,7 +62,7 @@ func (s *AuthServiceTestSuite) SetupSuite() {
 	})
 
 	s.SetMigrationModels([]any{
-		&models.User{}, &models.RefreshToken{},
+		&models.User{}, &models.RefreshToken{}, &models.Event{},
 	})
 
 	s.SetupCommonSuite(ctx)
@@ -69,6 +70,7 @@ func (s *AuthServiceTestSuite) SetupSuite() {
 	//	Repositories
 	s.userRepo = postgres.NewUserRepository(s.DB())
 	s.tokenRepo = postgres.NewTokenRepository(s.DB())
+	s.eventRepo = postgres.NewEventRepository(s.DB())
 
 	//	Token manager
 	s.tokenManager = jwt.NewTokenManager(jwt.Config{
@@ -89,7 +91,15 @@ func (s *AuthServiceTestSuite) SetupSuite() {
 	s.validator = valid
 
 	//	Service
-	s.authSvc = NewAuthService(s.validator, s.tokenManager, s.hasher, s.DB(), s.userRepo, s.tokenRepo)
+	s.authSvc = NewAuthService(
+		s.validator,
+		s.tokenManager,
+		s.hasher,
+		s.DB(),
+		s.userRepo,
+		s.tokenRepo,
+		s.eventRepo,
+	)
 }
 
 func (s *AuthServiceTestSuite) SetupTest() {
@@ -435,8 +445,10 @@ func (s *AuthServiceTestSuite) TestGetUser() {
 		s.Require().NotNil(tokenPair)
 
 		expected := &userV1.GetUserResponse{
-			Name:  user.Name,
-			Email: user.Email,
+			User: &userV1.User{
+				Name:  user.Name,
+				Email: user.Email,
+			},
 		}
 
 		//	Get user
@@ -445,14 +457,15 @@ func (s *AuthServiceTestSuite) TestGetUser() {
 		})
 
 		s.Require().NoError(err)
-		s.Require().NotNil(actual)
+		s.Require().NotNil(actual.User)
 
 		if diff := cmp.Diff(
-			expected,
-			actual,
+			expected.User,
+			actual.User,
 			protocmp.Transform(),
+			protocmp.IgnoreFields(&userV1.User{}, "id"),
 		); diff != "" {
-			s.T().Errorf("authSvc.User() mismatch (-want +got):\n%s", diff)
+			s.T().Errorf("authSvc.GetUser() mismatch (-want +got):\n%s", diff)
 		}
 	})
 

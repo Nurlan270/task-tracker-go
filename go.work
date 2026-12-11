@@ -1,9 +1,10 @@
 go 1.26.10
 
 use (
-	./user-service
-	./task-service
 	./common
+	./email-service
 	./gateway
 	./protos
+	./task-service
+	./user-service
 )

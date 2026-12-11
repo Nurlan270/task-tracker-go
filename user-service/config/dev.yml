@@ -12,6 +12,13 @@ grpc:
   port: 7070
   timeout: 15s
 
+kafka:
+  brokers:
+    - kafka-1:9092
+    - kafka-2:9092
+    - kafka-3:9092
+  event_emitter_interval: 15s
+
 jwt:
   issuer: "user-service.jwt.token-manager"
   access_ttl: 15m

@@ -50,3 +50,15 @@ func (r *UserRepository) FindByEmail(ctx context.Context, email string) (models.
 
 	return user, nil
 }
+
+func (r *UserRepository) ListAllUsers(ctx context.Context) ([]models.User, error) {
+	//todo: add op and append it to each error message
+	db := ctxlib.GetDB(ctx, r.db)
+
+	users, err := gorm.G[models.User](db).Select("id", "name", "email").Find(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("error getting users: %w", err)
+	}
+
+	return users, nil
+}

@@ -24,6 +24,7 @@ func validateTaskType(fl gpv.FieldLevel) bool {
 		models.TaskTypeDeleted:
 		return true
 	default:
+		//	All other non-matching types including Unknown type will return false
 		return false
 	}
 }
