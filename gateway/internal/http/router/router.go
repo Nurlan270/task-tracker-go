@@ -83,7 +83,7 @@ func (r *Router) registerAuthV1Routes(v1 *gin.RouterGroup) {
 	//	Guested routes (unauthorized access)
 	guested := auth.Group(
 		"/",
-		middleware.RequireGuest(),
+		r.authMW.RequireGuest(),
 		//	Rate limit: 20 reqs/min
 		r.limiterMW.Limit(middleware.GroupKey("guest"), 20, 20, time.Minute),
 	)

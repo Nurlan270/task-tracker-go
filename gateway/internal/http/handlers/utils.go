@@ -11,6 +11,9 @@ import (
 	httplib "github.com/Nurlan270/task-tracker-go/gateway/internal/http"
 )
 
+//todo: before argument can be replaced with some custom type func
+//	+ add some predefined before funcs (e.g. for refresh token setup)
+
 // validateRequest runs the [before] function (if it's not nil) with request passed into it.
 // Then it binds request and fills it with data from request. After that, it will validate all data
 // within request and return validated request if validation is successful, otherwise it will return nil.

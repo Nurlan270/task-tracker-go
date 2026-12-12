@@ -76,7 +76,7 @@ func (a *App) Run() {
 
 	log.Info("Starting application")
 
-	//	Catch signals
+	//	Listen for termination signals
 	sig, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 

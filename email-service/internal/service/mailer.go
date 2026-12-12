@@ -149,7 +149,9 @@ func (s *MailerService) StartMidnightSender(ctx context.Context) { //nolint:gocy
 				htmlPart, err := s.getEmailHTMLPart(&u)
 				if err != nil {
 					log.Error("failed to get email html part", zap.Error(err))
-					return
+
+					// If one of the mail generation's failed, it should not stop other generations
+					continue
 				}
 
 				messageEnvelopes = append(messageEnvelopes, mj.InfoMessagesV31{
@@ -176,7 +178,7 @@ func (s *MailerService) StartMidnightSender(ctx context.Context) { //nolint:gocy
 				return
 			}
 
-			log.Info("Mails sent successfully", zap.Any("res", res))
+			log.Info("Daily reports sent successfully", zap.Any("info", res))
 		}
 	}))
 	if err != nil {
@@ -300,7 +302,7 @@ func (s *MailerService) getEmailHTMLPart(user *entity.User) (string, error) {
 
 	const tmplPrefix = "daily_report_" // prefix of HTML templates
 
-	const listLimit = 10 // max shown count of items
+	const listLimit = 10 // max shown number of items
 
 	var (
 		tmplName string

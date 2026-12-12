@@ -90,9 +90,20 @@ func (c *diContainer) Server() *http.Server {
 func (c *diContainer) Gin() *gin.Engine {
 	if c.gin == nil {
 		engine := gin.New()
+
+		//	Configure Gin engine
 		engine.HandleMethodNotAllowed = true
-		//todo: set proxy headers fetching for client ip
-		//todo: replace gin validator with custom one
+
+		//	Proxy
+		engine.ForwardedByClientIP = true
+		engine.RemoteIPHeaders = []string{
+			"X-Forwarded-For", "X-Real-IP",
+		}
+
+		err := engine.SetTrustedProxies(c.cfg.HTTP.TrustedProxies)
+		if err != nil {
+			panic(fmt.Sprintf("SetTrustedProxies error: %v", err))
+		}
 
 		c.gin = engine
 	}

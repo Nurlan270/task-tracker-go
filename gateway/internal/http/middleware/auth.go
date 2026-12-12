@@ -25,8 +25,8 @@ func (m *AuthMiddleware) RequireAuth() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		//	Fetch access token from cookie
 		token, err := c.Cookie(httplib.AccessCookieName)
-		if err != nil || strings.TrimSpace(token) == "" {
-			//	Token does not exist or empty
+		if err != nil {
+			//	Token does not exist, forbid access
 			httplib.AbortWithErr(c, errs.ErrUnauthorized)
 			return
 		}
@@ -36,6 +36,7 @@ func (m *AuthMiddleware) RequireAuth() gin.HandlerFunc {
 			AccessToken: token,
 		})
 		if err != nil {
+			//	Access token is invalid, forbid access
 			httplib.AbortWithErr(c, err)
 			return
 		}
@@ -47,7 +48,30 @@ func (m *AuthMiddleware) RequireAuth() gin.HandlerFunc {
 			Email: resp.User.Email,
 		})
 
-		//	Call next handler
+		c.Next() //	Everything is ok, continue
+	}
+}
+
+func (m *AuthMiddleware) RequireGuest() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		//	Fetch access token from cookie
+		token, err := c.Cookie(httplib.AccessCookieName)
+		if err != nil || strings.TrimSpace(token) == "" {
+			c.Next() // Token does not exist or empty, continue request
+			return
+		}
+
+		//	Check whether the token is valid
+		_, err = m.userSvc.GetUser(c.Request.Context(), &request.GetUser{
+			AccessToken: token,
+		})
+		if err == nil {
+			//	Token is valid, forbid access
+			httplib.AbortWithErr(c, errs.ErrForbidden)
+			return
+		}
+
+		//	Token is invalid, grant access
 		c.Next()
 	}
 }
