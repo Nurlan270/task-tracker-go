@@ -14,11 +14,11 @@ import (
 )
 
 type AuthMiddleware struct {
-	authSvc *service.AuthService
+	userSvc *service.UserService
 }
 
-func NewAuthMiddleware(authSvc *service.AuthService) *AuthMiddleware {
-	return &AuthMiddleware{authSvc: authSvc}
+func NewAuthMiddleware(userSvc *service.UserService) *AuthMiddleware {
+	return &AuthMiddleware{userSvc: userSvc}
 }
 
 func (m *AuthMiddleware) RequireAuth() gin.HandlerFunc {
@@ -32,7 +32,7 @@ func (m *AuthMiddleware) RequireAuth() gin.HandlerFunc {
 		}
 
 		//	Get user using access token
-		resp, err := m.authSvc.GetUser(c.Request.Context(), &request.GetUser{
+		resp, err := m.userSvc.GetUser(c.Request.Context(), &request.GetUser{
 			AccessToken: token,
 		})
 		if err != nil {

@@ -35,7 +35,7 @@ type diContainer struct {
 
 	//	gRPC Clients
 	grpcClientTaskService taskV1.TaskServiceClient
-	grpcClientUserService userV1.AuthServiceClient
+	grpcClientUserService userV1.UserServiceClient
 
 	//	Kafka
 	kfkClient *kgo.Client
@@ -231,9 +231,9 @@ func (c *diContainer) GRPCConnUserService() *grpc.ClientConn {
 	return c.grpcConnUserService
 }
 
-func (c *diContainer) GRPCClientUserService() userV1.AuthServiceClient {
+func (c *diContainer) GRPCClientUserService() userV1.UserServiceClient {
 	if c.grpcClientUserService == nil {
-		c.grpcClientUserService = userV1.NewAuthServiceClient(c.GRPCConnUserService())
+		c.grpcClientUserService = userV1.NewUserServiceClient(c.GRPCConnUserService())
 	}
 
 	return c.grpcClientUserService

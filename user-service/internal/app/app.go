@@ -69,7 +69,9 @@ func (a *App) migrateDB() {
 func (a *App) initGRPC() {
 	grpcSrv := a.di.GRPCServer()
 
+	//	Register gRPC services
 	userV1.RegisterAuthServiceServer(grpcSrv, a.di.AuthService())
+	userV1.RegisterUserServiceServer(grpcSrv, a.di.UserService())
 }
 
 func (a *App) startCleanupWorker(ctx context.Context) { //todo: this should be moved to somewhere else

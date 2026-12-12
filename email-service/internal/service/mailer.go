@@ -35,7 +35,7 @@ type MailerService struct {
 	kfkClient          *kgo.Client
 	evDispatcher       *kafka.Dispatcher
 	taskService        taskV1.TaskServiceClient
-	userService        userV1.AuthServiceClient
+	userService        userV1.UserServiceClient
 	emailRenderer      *renderer.EmailRenderer
 	db                 *gorm.DB
 	processedEventRepo ProcessedEventRepository
@@ -47,7 +47,7 @@ func NewMailerService(
 	kfkClient *kgo.Client,
 	evDispatcher *kafka.Dispatcher,
 	taskService taskV1.TaskServiceClient,
-	userService userV1.AuthServiceClient,
+	userService userV1.UserServiceClient,
 	emailRenderer *renderer.EmailRenderer,
 	db *gorm.DB,
 	processedEventRepo ProcessedEventRepository,

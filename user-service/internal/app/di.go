@@ -55,6 +55,7 @@ type diContainer struct {
 
 	//	Services
 	authSvc *service.AuthService
+	userSvc *service.UserService
 
 	//	Repositories
 	userRepo  repository.UserRepository
@@ -152,6 +153,18 @@ func (c *diContainer) AuthService() *service.AuthService {
 	}
 
 	return c.authSvc
+}
+
+func (c *diContainer) UserService() *service.UserService {
+	if c.userSvc == nil {
+		c.userSvc = service.NewUserService(
+			c.Validator(),
+			c.TokenManager(),
+			c.UserRepo(),
+		)
+	}
+
+	return c.userSvc
 }
 
 func (c *diContainer) Hasher() hasher.Hasher {

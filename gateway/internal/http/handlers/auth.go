@@ -7,9 +7,7 @@ import (
 	"github.com/Nurlan270/task-tracker-go/common/validator"
 	"github.com/gin-gonic/gin"
 
-	ctxlib "github.com/Nurlan270/task-tracker-go/gateway/internal/context"
 	"github.com/Nurlan270/task-tracker-go/gateway/internal/dto/request"
-	"github.com/Nurlan270/task-tracker-go/gateway/internal/entity"
 	errs "github.com/Nurlan270/task-tracker-go/gateway/internal/errors"
 	httplib "github.com/Nurlan270/task-tracker-go/gateway/internal/http"
 	"github.com/Nurlan270/task-tracker-go/gateway/internal/service"
@@ -130,10 +128,4 @@ func (h *AuthHandler) Refresh(c *gin.Context) {
 	httplib.SetTokenCookies(c, resp.AccessToken, resp.RefreshToken, resp.ExpiresIn)
 
 	c.Status(http.StatusCreated)
-}
-
-func (h *AuthHandler) User(c *gin.Context) {
-	user := c.MustGet(ctxlib.UserCtxKey).(*entity.User)
-
-	c.JSON(http.StatusOK, user)
 }

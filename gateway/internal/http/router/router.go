@@ -19,6 +19,7 @@ type Router struct {
 	limiterMW *middleware.RateLimiterMiddleware
 
 	//	Handlers
+	userH *handlers.UserHandler
 	authH *handlers.AuthHandler
 	taskH *handlers.TaskHandler
 }
@@ -27,6 +28,7 @@ func New(
 	r *gin.Engine,
 	authMW *middleware.AuthMiddleware,
 	limiterMW *middleware.RateLimiterMiddleware,
+	userH *handlers.UserHandler,
 	authH *handlers.AuthHandler,
 	taskH *handlers.TaskHandler,
 ) *Router {
@@ -34,6 +36,7 @@ func New(
 		Engine:    r,
 		authMW:    authMW,
 		limiterMW: limiterMW,
+		userH:     userH,
 		authH:     authH,
 		taskH:     taskH,
 	}
@@ -68,6 +71,7 @@ func (r *Router) registerRoutes() {
 	//	API v1 Routes
 	apiV1 := r.Group("/api/v1")
 
+	r.registerUserV1Routes(apiV1)
 	r.registerAuthV1Routes(apiV1)
 	r.registerTaskV1Routes(apiV1)
 }
@@ -93,14 +97,17 @@ func (r *Router) registerAuthV1Routes(v1 *gin.RouterGroup) {
 	)
 	semiAuth.POST("logout", r.authH.Logout)
 	semiAuth.POST("refresh", r.authH.Refresh)
+}
 
-	//	Authorized routes (need valid access token)
-	authorized := auth.Group("/",
-		r.authMW.RequireAuth(),
+func (r *Router) registerUserV1Routes(v1 *gin.RouterGroup) {
+	//	User v1 Routes (authorized access only)
+	user := v1.Group("/user", r.authMW.RequireAuth())
+
+	user.GET("/",
 		//	Rate limit: 100 reqs every 3 minutes
-		r.limiterMW.Limit(middleware.GroupKey("auth"), 100, 100, 3*time.Minute),
+		r.limiterMW.Limit(middleware.GroupKey("user"), 100, 100, 3*time.Minute),
+		r.userH.User,
 	)
-	authorized.GET("user", r.authH.User)
 }
 
 func (r *Router) registerTaskV1Routes(v1 *gin.RouterGroup) {

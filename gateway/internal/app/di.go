@@ -47,6 +47,7 @@ type diContainer struct {
 	router *router.Router
 
 	//	HTTP Handlers
+	userHandler *handlers.UserHandler
 	authHandler *handlers.AuthHandler
 	taskHandler *handlers.TaskHandler
 
@@ -59,10 +60,12 @@ type diContainer struct {
 	taskGRPCConn *grpc.ClientConn
 
 	//	gRPC Services
+	userGRPCClient userV1.UserServiceClient
 	authGRPCClient userV1.AuthServiceClient
 	taskGRPCClient taskV1.TaskServiceClient
 
 	//	Services
+	userSvc *service.UserService
 	authSvc *service.AuthService
 	taskSvc *service.TaskService
 }
@@ -137,6 +140,14 @@ func (c *diContainer) TaskGRPCConn() *grpc.ClientConn {
 	return c.taskGRPCConn
 }
 
+func (c *diContainer) UserGRPCClient() userV1.UserServiceClient {
+	if c.userGRPCClient == nil {
+		c.userGRPCClient = userV1.NewUserServiceClient(c.UserGRPCConn())
+	}
+
+	return c.userGRPCClient
+}
+
 func (c *diContainer) AuthGRPCClient() userV1.AuthServiceClient {
 	if c.authGRPCClient == nil {
 		c.authGRPCClient = userV1.NewAuthServiceClient(c.UserGRPCConn())
@@ -166,6 +177,14 @@ func (c *diContainer) Validator() *validator.Validate {
 	return c.validator
 }
 
+func (c *diContainer) UserService() *service.UserService {
+	if c.userSvc == nil {
+		c.userSvc = service.NewUserService(c.UserGRPCClient())
+	}
+
+	return c.userSvc
+}
+
 func (c *diContainer) AuthService() *service.AuthService {
 	if c.authSvc == nil {
 		c.authSvc = service.NewAuthService(c.AuthGRPCClient())
@@ -180,6 +199,14 @@ func (c *diContainer) TaskService() *service.TaskService {
 	}
 
 	return c.taskSvc
+}
+
+func (c *diContainer) UserHandler() *handlers.UserHandler {
+	if c.userHandler == nil {
+		c.userHandler = handlers.NewUserHandler()
+	}
+
+	return c.userHandler
 }
 
 func (c *diContainer) AuthHandler() *handlers.AuthHandler {
@@ -200,7 +227,7 @@ func (c *diContainer) TaskHandler() *handlers.TaskHandler {
 
 func (c *diContainer) AuthMW() *middleware.AuthMiddleware {
 	if c.authMW == nil {
-		c.authMW = middleware.NewAuthMiddleware(c.AuthService())
+		c.authMW = middleware.NewAuthMiddleware(c.UserService())
 	}
 
 	return c.authMW
@@ -250,7 +277,14 @@ func (c *diContainer) RDB() *redis.Client {
 
 func (c *diContainer) Router() *router.Router {
 	if c.router == nil {
-		c.router = router.New(c.Gin(), c.AuthMW(), c.LimiterMW(), c.AuthHandler(), c.TaskHandler())
+		c.router = router.New(
+			c.Gin(),
+			c.AuthMW(),
+			c.LimiterMW(),
+			c.UserHandler(),
+			c.AuthHandler(),
+			c.TaskHandler(),
+		)
 	}
 
 	return c.router
