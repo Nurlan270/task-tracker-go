@@ -6,6 +6,7 @@ import (
 	"github.com/Nurlan270/task-tracker-go/gateway/internal/dto/request"
 	"github.com/Nurlan270/task-tracker-go/gateway/internal/dto/response"
 	"github.com/Nurlan270/task-tracker-go/gateway/internal/entity"
+	grpcadapter "github.com/Nurlan270/task-tracker-go/gateway/internal/transport/grpc/adapter"
 
 	userV1 "github.com/Nurlan270/task-tracker-go/protos/gen/proto/user/v1"
 )
@@ -25,7 +26,7 @@ func (s *UserService) GetUser(ctx context.Context, req *request.GetUser) (respon
 		AccessToken: req.AccessToken,
 	})
 	if err != nil {
-		return response.GetUser{}, err
+		return response.GetUser{}, grpcadapter.FromGRPC(err)
 	}
 
 	return response.GetUser{

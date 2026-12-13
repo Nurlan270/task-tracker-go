@@ -14,11 +14,11 @@ import (
 	"google.golang.org/grpc/credentials/insecure"
 
 	"github.com/Nurlan270/task-tracker-go/gateway/internal/config"
-	"github.com/Nurlan270/task-tracker-go/gateway/internal/http/handlers"
-	"github.com/Nurlan270/task-tracker-go/gateway/internal/http/middleware"
-	"github.com/Nurlan270/task-tracker-go/gateway/internal/http/router"
 	"github.com/Nurlan270/task-tracker-go/gateway/internal/ratelimiter"
 	"github.com/Nurlan270/task-tracker-go/gateway/internal/service"
+	"github.com/Nurlan270/task-tracker-go/gateway/internal/transport/http/handlers"
+	"github.com/Nurlan270/task-tracker-go/gateway/internal/transport/http/middleware"
+	"github.com/Nurlan270/task-tracker-go/gateway/internal/transport/http/router"
 	cv "github.com/Nurlan270/task-tracker-go/gateway/internal/validator"
 
 	taskV1 "github.com/Nurlan270/task-tracker-go/protos/gen/proto/task/v1"
@@ -289,6 +289,7 @@ func (c *diContainer) RDB() *redis.Client {
 func (c *diContainer) Router() *router.Router {
 	if c.router == nil {
 		c.router = router.New(
+			c.cfg.HTTP,
 			c.Gin(),
 			c.AuthMW(),
 			c.LimiterMW(),

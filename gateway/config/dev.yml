@@ -9,6 +9,9 @@ http_server:
   write_timeout: 30s
   trusted_proxies:
     - 172.20.0.0/16 # Docker network subnet
+  trusted_hosts:
+    - localhost
+    - 127.0.0.1
 
 redis:
   host: redis

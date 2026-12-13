@@ -8,7 +8,7 @@ import (
 	"go.uber.org/zap"
 
 	"github.com/Nurlan270/task-tracker-go/gateway/internal/dto/response"
-	"github.com/Nurlan270/task-tracker-go/gateway/internal/http/message"
+	"github.com/Nurlan270/task-tracker-go/gateway/internal/transport/http/message"
 )
 
 func Recover(c *gin.Context, recovered any) {

@@ -8,17 +8,16 @@ import (
 	"github.com/gin-gonic/gin"
 
 	errs "github.com/Nurlan270/task-tracker-go/gateway/internal/errors"
-	httplib "github.com/Nurlan270/task-tracker-go/gateway/internal/http"
+	httplib "github.com/Nurlan270/task-tracker-go/gateway/internal/transport/http"
 )
 
-//todo: before argument can be replaced with some custom type func
-//	+ add some predefined before funcs (e.g. for refresh token setup)
+type BeforeFunc[T any] func(*T) error
 
 // validateRequest runs the [before] function (if it's not nil) with request passed into it.
 // Then it binds request and fills it with data from request. After that, it will validate all data
 // within request and return validated request if validation is successful, otherwise it will return nil.
 // It will also return nil if [before] returned error.
-func validateRequest[T any](c *gin.Context, v *validator.Validate, before func(*T) error) *T {
+func validateRequest[T any](c *gin.Context, v *validator.Validate, before BeforeFunc[T]) *T {
 	var req T
 
 	//	Configure request before binding & validation
@@ -31,7 +30,7 @@ func validateRequest[T any](c *gin.Context, v *validator.Validate, before func(*
 
 	//	Bind request body
 	if err := c.ShouldBind(&req); err != nil && !errors.Is(err, io.EOF) {
-		httplib.AbortWithErr(c, errs.ErrBadRequest)
+		httplib.AbortWithErr(c, errs.NewInvalidArgument())
 		return nil
 	}
 
@@ -40,11 +39,20 @@ func validateRequest[T any](c *gin.Context, v *validator.Validate, before func(*
 		var validationErr *validator.ErrValidation
 
 		if errors.As(err, &validationErr) {
-			httplib.AbortWithErr(c, errors.Join(errs.ErrBadRequest, validationErr))
+			violations := make([]errs.Violation, len(validationErr.GetErrors()))
+			for i, vErr := range validationErr.GetErrors() {
+				violations[i] = errs.Violation{
+					Key:         vErr.Field,
+					Description: vErr.Message,
+				}
+			}
+
+			httplib.AbortWithErr(c, errs.NewValidation(violations...))
+
 			return nil
 		}
 
-		httplib.AbortWithErr(c, errors.Join(errs.ErrInternalServer, err))
+		httplib.AbortWithErr(c, errs.NewInternal(err))
 
 		return nil
 	}

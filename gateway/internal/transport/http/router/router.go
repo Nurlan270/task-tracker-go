@@ -1,17 +1,23 @@
 package router
 
 import (
+	"fmt"
+	"net/http"
 	"time"
 
 	"github.com/gin-gonic/gin"
 
+	"github.com/Nurlan270/task-tracker-go/gateway/internal/dto/response"
 	errs "github.com/Nurlan270/task-tracker-go/gateway/internal/errors"
-	httplib "github.com/Nurlan270/task-tracker-go/gateway/internal/http"
-	"github.com/Nurlan270/task-tracker-go/gateway/internal/http/handlers"
-	"github.com/Nurlan270/task-tracker-go/gateway/internal/http/middleware"
+	httplib "github.com/Nurlan270/task-tracker-go/gateway/internal/transport/http"
+	"github.com/Nurlan270/task-tracker-go/gateway/internal/transport/http/handlers"
+	"github.com/Nurlan270/task-tracker-go/gateway/internal/transport/http/message"
+	"github.com/Nurlan270/task-tracker-go/gateway/internal/transport/http/middleware"
 )
 
 type Router struct {
+	cfg httplib.Config
+
 	*gin.Engine
 
 	//	Middlewares
@@ -25,6 +31,7 @@ type Router struct {
 }
 
 func New(
+	cfg httplib.Config,
 	r *gin.Engine,
 	authMW *middleware.AuthMiddleware,
 	limiterMW *middleware.RateLimiterMiddleware,
@@ -33,6 +40,7 @@ func New(
 	taskH *handlers.TaskHandler,
 ) *Router {
 	return &Router{
+		cfg:       cfg,
 		Engine:    r,
 		authMW:    authMW,
 		limiterMW: limiterMW,
@@ -43,19 +51,41 @@ func New(
 }
 
 func (r *Router) InitRouter() {
+	//	Setup router
+	r.setupProxy()
 	r.setGlobalMiddlewares()
+
+	//	Enable 405 handling
+	r.HandleMethodNotAllowed = true
 
 	//	Custom 404 handling
 	r.NoRoute(func(c *gin.Context) {
-		httplib.AbortWithErr(c, errs.ErrNotFound)
+		httplib.AbortWithErr(c, errs.NewNotFound())
 	})
 
 	//	Custom 405 handling
 	r.NoMethod(func(c *gin.Context) {
-		httplib.AbortWithErr(c, errs.ErrMethodNotAllowed)
+		c.AbortWithStatusJSON(
+			http.StatusMethodNotAllowed,
+			response.New(message.ErrMethodNotAllowed),
+		)
 	})
 
+	//	Register HTTP routes
 	r.registerRoutes()
+}
+
+func (r *Router) setupProxy() {
+	//	Proxy
+	r.ForwardedByClientIP = true
+	r.RemoteIPHeaders = []string{
+		"X-Forwarded-For", "X-Real-IP",
+	}
+
+	err := r.SetTrustedProxies(r.cfg.TrustedProxies)
+	if err != nil {
+		panic(fmt.Sprintf("SetTrustedProxies error: %v", err))
+	}
 }
 
 func (r *Router) setGlobalMiddlewares() {
@@ -63,6 +93,7 @@ func (r *Router) setGlobalMiddlewares() {
 	r.Use(
 		middleware.Logger(),
 		middleware.ErrorHandler(),
+		middleware.SecurityHeaders(r.cfg.TrustedHosts),
 		gin.CustomRecovery(middleware.Recover),
 	)
 }

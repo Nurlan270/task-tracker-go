@@ -12,8 +12,8 @@ import (
 	ctxlib "github.com/Nurlan270/task-tracker-go/gateway/internal/context"
 	"github.com/Nurlan270/task-tracker-go/gateway/internal/entity"
 	errs "github.com/Nurlan270/task-tracker-go/gateway/internal/errors"
-	httplib "github.com/Nurlan270/task-tracker-go/gateway/internal/http"
 	"github.com/Nurlan270/task-tracker-go/gateway/internal/ratelimiter"
+	httplib "github.com/Nurlan270/task-tracker-go/gateway/internal/transport/http"
 )
 
 type RateLimiterMiddleware struct {
@@ -45,7 +45,7 @@ func (m *RateLimiterMiddleware) Limit(
 		if err != nil {
 			log.Error("failed to check for rate limit", zap.Error(err))
 
-			httplib.AbortWithErr(c, errs.ErrInternalServer)
+			httplib.AbortWithErr(c, errs.NewInternal(err))
 
 			return
 		}
@@ -59,7 +59,7 @@ func (m *RateLimiterMiddleware) Limit(
 		if !allowed {
 			c.Header("Retry-After", strconv.FormatFloat(interval.Seconds(), 'f', 0, 64))
 
-			httplib.AbortWithErr(c, errs.ErrTooManyRequests)
+			httplib.AbortWithErr(c, errs.NewResourceExhausted())
 
 			return
 		}

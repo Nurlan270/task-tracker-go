@@ -50,14 +50,15 @@ func (v *Validate) Struct(s any) error {
 		return err
 	}
 
-	errorMap := make(map[string]string, len(vErrs))
+	errs := make([]FieldViolation, 0, len(vErrs))
 	for _, vErr := range vErrs {
-		errorMap[vErr.Field()] = v.getMessage(vErr)
+		errs = append(errs, FieldViolation{
+			Field:   vErr.Field(),
+			Message: v.getMessage(vErr),
+		})
 	}
 
-	return &ErrValidation{
-		errors: errorMap,
-	}
+	return &ErrValidation{errors: errs}
 }
 
 // RegisterTagName registers tag name function to get tag value when calling FieldError.Field().
@@ -73,7 +74,7 @@ func (v *Validate) Struct(s any) error {
 //
 // Will result:
 //
-// "password_confirmation": "PassConfirm is required.".
+// "password_confirmation": "Pass confirm is required.".
 func (v *Validate) RegisterTagName(tagName string) {
 	v.RegisterTagNameFunc(func(fld reflect.StructField) string {
 		if tagName != defaultTagName {

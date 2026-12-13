@@ -5,6 +5,7 @@ import (
 
 	"github.com/Nurlan270/task-tracker-go/gateway/internal/dto/request"
 	"github.com/Nurlan270/task-tracker-go/gateway/internal/dto/response"
+	grpcadapter "github.com/Nurlan270/task-tracker-go/gateway/internal/transport/grpc/adapter"
 
 	userV1 "github.com/Nurlan270/task-tracker-go/protos/gen/proto/user/v1"
 )
@@ -27,7 +28,7 @@ func (s *AuthService) Register(ctx context.Context, req *request.Register) (resp
 		PasswordConfirmation: req.PasswordConfirmation,
 	})
 	if err != nil {
-		return response.Register{}, err
+		return response.Register{}, grpcadapter.FromGRPC(err)
 	}
 
 	return response.Register{
@@ -43,7 +44,7 @@ func (s *AuthService) Login(ctx context.Context, req *request.Login) (response.L
 		Password: req.Password,
 	})
 	if err != nil {
-		return response.Login{}, err
+		return response.Login{}, grpcadapter.FromGRPC(err)
 	}
 
 	return response.Login{
@@ -58,7 +59,7 @@ func (s *AuthService) Logout(ctx context.Context, req *request.Logout) error {
 		RefreshToken: req.RefreshToken,
 	})
 	if err != nil {
-		return err
+		return grpcadapter.FromGRPC(err)
 	}
 
 	return nil
@@ -69,7 +70,7 @@ func (s *AuthService) Refresh(ctx context.Context, req *request.Refresh) (respon
 		RefreshToken: req.RefreshToken,
 	})
 	if err != nil {
-		return response.Refresh{}, err
+		return response.Refresh{}, grpcadapter.FromGRPC(err)
 	}
 
 	return response.Refresh{

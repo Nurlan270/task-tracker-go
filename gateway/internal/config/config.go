@@ -1,10 +1,10 @@
 package config
 
 import (
-	"github.com/Nurlan270/task-tracker-go/gateway/internal/grpc/taskservice"
-	"github.com/Nurlan270/task-tracker-go/gateway/internal/grpc/userservice"
-	"github.com/Nurlan270/task-tracker-go/gateway/internal/http"
 	"github.com/Nurlan270/task-tracker-go/gateway/internal/redis"
+	"github.com/Nurlan270/task-tracker-go/gateway/internal/transport/grpc/taskservice"
+	"github.com/Nurlan270/task-tracker-go/gateway/internal/transport/grpc/userservice"
+	"github.com/Nurlan270/task-tracker-go/gateway/internal/transport/http"
 )
 
 type Config struct {

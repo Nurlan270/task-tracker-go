@@ -9,8 +9,9 @@ import (
 	"github.com/Nurlan270/task-tracker-go/gateway/internal/dto/request"
 	"github.com/Nurlan270/task-tracker-go/gateway/internal/entity"
 	errs "github.com/Nurlan270/task-tracker-go/gateway/internal/errors"
-	httplib "github.com/Nurlan270/task-tracker-go/gateway/internal/http"
 	"github.com/Nurlan270/task-tracker-go/gateway/internal/service"
+	grpcadapter "github.com/Nurlan270/task-tracker-go/gateway/internal/transport/grpc/adapter"
+	httplib "github.com/Nurlan270/task-tracker-go/gateway/internal/transport/http"
 )
 
 type AuthMiddleware struct {
@@ -27,7 +28,7 @@ func (m *AuthMiddleware) RequireAuth() gin.HandlerFunc {
 		token, err := c.Cookie(httplib.AccessCookieName)
 		if err != nil {
 			//	Token does not exist, forbid access
-			httplib.AbortWithErr(c, errs.ErrUnauthorized)
+			httplib.AbortWithErr(c, errs.NewUnauthenticated())
 			return
 		}
 
@@ -37,7 +38,7 @@ func (m *AuthMiddleware) RequireAuth() gin.HandlerFunc {
 		})
 		if err != nil {
 			//	Access token is invalid, forbid access
-			httplib.AbortWithErr(c, err)
+			httplib.AbortWithErr(c, grpcadapter.FromGRPC(err))
 			return
 		}
 
@@ -67,7 +68,7 @@ func (m *AuthMiddleware) RequireGuest() gin.HandlerFunc {
 		})
 		if err == nil {
 			//	Token is valid, forbid access
-			httplib.AbortWithErr(c, errs.ErrForbidden)
+			httplib.AbortWithErr(c, errs.NewPermissionDenied())
 			return
 		}
 

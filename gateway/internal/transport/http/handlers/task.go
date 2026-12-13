@@ -11,8 +11,8 @@ import (
 	"github.com/Nurlan270/task-tracker-go/gateway/internal/dto/request"
 	"github.com/Nurlan270/task-tracker-go/gateway/internal/entity"
 	errs "github.com/Nurlan270/task-tracker-go/gateway/internal/errors"
-	httplib "github.com/Nurlan270/task-tracker-go/gateway/internal/http"
 	"github.com/Nurlan270/task-tracker-go/gateway/internal/service"
+	httplib "github.com/Nurlan270/task-tracker-go/gateway/internal/transport/http"
 )
 
 type TaskHandler struct {
@@ -59,7 +59,7 @@ func (h *TaskHandler) Update(c *gin.Context) {
 			//	Get task id from url param
 			taskId, err := strconv.ParseUint(c.Param("id"), 10, 64)
 			if err != nil {
-				return errs.ErrBadRequest
+				return errs.NewInvalidArgument()
 			}
 
 			r.TaskID = taskId
@@ -112,7 +112,7 @@ func (h *TaskHandler) ToggleCompletion(c *gin.Context) {
 			//	Get task id from url param
 			taskId, err := strconv.ParseUint(c.Param("id"), 10, 64)
 			if err != nil {
-				return errs.ErrBadRequest
+				return errs.NewInvalidArgument()
 			}
 
 			r.TaskID = taskId
@@ -143,7 +143,7 @@ func (h *TaskHandler) MoveToTrash(c *gin.Context) {
 			//	Get task id from url param
 			taskId, err := strconv.ParseUint(c.Param("id"), 10, 64)
 			if err != nil {
-				return errs.ErrBadRequest
+				return errs.NewInvalidArgument()
 			}
 
 			r.TaskID = taskId
@@ -195,7 +195,7 @@ func (h *TaskHandler) RestoreFromTrash(c *gin.Context) {
 			//	Get task id from url param
 			taskId, err := strconv.ParseUint(c.Param("id"), 10, 64)
 			if err != nil {
-				return errs.ErrBadRequest
+				return errs.NewInvalidArgument()
 			}
 
 			r.TaskID = taskId

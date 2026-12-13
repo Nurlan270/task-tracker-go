@@ -9,8 +9,8 @@ import (
 
 	"github.com/Nurlan270/task-tracker-go/gateway/internal/dto/request"
 	errs "github.com/Nurlan270/task-tracker-go/gateway/internal/errors"
-	httplib "github.com/Nurlan270/task-tracker-go/gateway/internal/http"
 	"github.com/Nurlan270/task-tracker-go/gateway/internal/service"
+	httplib "github.com/Nurlan270/task-tracker-go/gateway/internal/transport/http"
 )
 
 type AuthHandler struct {
@@ -74,7 +74,7 @@ func (h *AuthHandler) Logout(c *gin.Context) {
 		//	Fetch refresh token from cookie
 		token, err := c.Cookie(httplib.RefreshCookieName)
 		if err != nil || strings.TrimSpace(token) == "" {
-			return errs.ErrUnauthorized
+			return errs.NewUnauthenticated()
 		}
 
 		r.RefreshToken = token
@@ -103,7 +103,7 @@ func (h *AuthHandler) Refresh(c *gin.Context) {
 		token, err := c.Cookie(httplib.RefreshCookieName)
 		if err != nil || strings.TrimSpace(token) == "" {
 			//	Token does not exist or empty
-			return errs.ErrUnauthorized
+			return errs.NewUnauthenticated()
 		}
 
 		r.RefreshToken = token

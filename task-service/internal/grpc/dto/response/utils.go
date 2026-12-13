@@ -21,13 +21,13 @@ func ToGRPCValidationErr(err error) error {
 		return err
 	}
 
-	violations := make([]*errdet.BadRequest_FieldViolation, 0, len(validationErr.GetErrors()))
+	violations := make([]*errdet.BadRequest_FieldViolation, len(validationErr.GetErrors()))
 
-	for tag, msg := range validationErr.GetErrors() {
-		violations = append(violations, &errdet.BadRequest_FieldViolation{
-			Field:       tag,
-			Description: msg,
-		})
+	for i, vErr := range validationErr.GetErrors() {
+		violations[i] = &errdet.BadRequest_FieldViolation{
+			Field:       vErr.Field,
+			Description: vErr.Message,
+		}
 	}
 
 	st := status.New(codes.InvalidArgument, "validation failed")

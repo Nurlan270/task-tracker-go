@@ -7,6 +7,7 @@ import (
 	"github.com/Nurlan270/task-tracker-go/gateway/internal/dto/request"
 	"github.com/Nurlan270/task-tracker-go/gateway/internal/dto/response"
 	"github.com/Nurlan270/task-tracker-go/gateway/internal/entity"
+	grpcadapter "github.com/Nurlan270/task-tracker-go/gateway/internal/transport/grpc/adapter"
 
 	taskV1 "github.com/Nurlan270/task-tracker-go/protos/gen/proto/task/v1"
 )
@@ -26,7 +27,7 @@ func (s *TaskService) Create(ctx context.Context, req *request.CreateTask) error
 		Description: req.Description,
 	})
 	if err != nil {
-		return err
+		return grpcadapter.FromGRPC(err)
 	}
 
 	return nil
@@ -40,7 +41,7 @@ func (s *TaskService) Update(ctx context.Context, req *request.UpdateTask) error
 		Description: req.Description,
 	})
 	if err != nil {
-		return err
+		return grpcadapter.FromGRPC(err)
 	}
 
 	return nil
@@ -52,7 +53,7 @@ func (s *TaskService) List(ctx context.Context, req *request.ListTask) (response
 		Types:  entity.ToProtoTaskTypes(req.Types),
 	})
 	if err != nil {
-		return response.ListTask{}, err
+		return response.ListTask{}, grpcadapter.FromGRPC(err)
 	}
 
 	tasks := make([]*entity.Task, 0, len(list.Tasks))
@@ -84,7 +85,7 @@ func (s *TaskService) ToggleCompletion(ctx context.Context, req *request.ToggleC
 		UserId: req.UserID,
 	})
 	if err != nil {
-		return err
+		return grpcadapter.FromGRPC(err)
 	}
 
 	return nil
@@ -96,7 +97,7 @@ func (s *TaskService) SoftDelete(ctx context.Context, req *request.SoftDeleteTas
 		UserId: req.UserID,
 	})
 	if err != nil {
-		return err
+		return grpcadapter.FromGRPC(err)
 	}
 
 	return nil
@@ -108,7 +109,7 @@ func (s *TaskService) BatchDelete(ctx context.Context, req *request.BatchDeleteT
 		UserId: req.UserID,
 	})
 	if err != nil {
-		return err
+		return grpcadapter.FromGRPC(err)
 	}
 
 	return nil
@@ -120,7 +121,7 @@ func (s *TaskService) Restore(ctx context.Context, req *request.RestoreTask) err
 		UserId: req.UserID,
 	})
 	if err != nil {
-		return err
+		return grpcadapter.FromGRPC(err)
 	}
 
 	return nil

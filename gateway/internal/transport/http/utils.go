@@ -65,7 +65,7 @@ func FlushTokenCookies(c *gin.Context) {
 	}
 }
 
-// AbortWithErr attaches passed error to the context and aborts.
+// AbortWithErr pushes the specified error to `c.Errors` and aborts.
 func AbortWithErr(c *gin.Context, err error) {
 	c.Error(err) //nolint:errcheck
 	c.Abort()
