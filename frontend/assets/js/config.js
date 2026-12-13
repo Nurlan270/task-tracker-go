@@ -12,7 +12,7 @@ window.TASK_TRACKER_CONFIG = {
       refresh:  { url: "/auth/refresh", method: "POST" }
     },
     user: {
-      current: { url: "/user", method: "GET" }
+      current: { url: "/user/", method: "GET" }
     },
     tasks: {
       list:             { url: "/tasks/", method: "GET" },
