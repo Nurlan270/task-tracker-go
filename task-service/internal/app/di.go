@@ -2,7 +2,6 @@ package app
 
 import (
 	"github.com/Nurlan270/task-tracker-go/common/closer"
-	"github.com/Nurlan270/task-tracker-go/common/database"
 	"github.com/Nurlan270/task-tracker-go/common/logger"
 	"github.com/Nurlan270/task-tracker-go/common/validator"
 	"github.com/grpc-ecosystem/go-grpc-middleware/v2/interceptors/logging"
@@ -17,6 +16,7 @@ import (
 	"github.com/Nurlan270/task-tracker-go/task-service/internal/service"
 	cv "github.com/Nurlan270/task-tracker-go/task-service/internal/validator"
 
+	database "github.com/Nurlan270/task-tracker-go/common/database/postgres"
 	gpv "github.com/go-playground/validator/v10"
 )
 

@@ -6,7 +6,6 @@ import (
 	"time"
 
 	"github.com/Nurlan270/task-tracker-go/common/closer"
-	"github.com/Nurlan270/task-tracker-go/common/database"
 	"github.com/twmb/franz-go/pkg/kgo"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
@@ -20,6 +19,7 @@ import (
 	"github.com/Nurlan270/task-tracker-go/email-service/internal/service"
 	"github.com/Nurlan270/task-tracker-go/email-service/internal/templates/renderer"
 
+	database "github.com/Nurlan270/task-tracker-go/common/database/postgres"
 	taskV1 "github.com/Nurlan270/task-tracker-go/protos/gen/proto/task/v1"
 	userV1 "github.com/Nurlan270/task-tracker-go/protos/gen/proto/user/v1"
 	mj "github.com/mailjet/mailjet-apiv3-go/v4"

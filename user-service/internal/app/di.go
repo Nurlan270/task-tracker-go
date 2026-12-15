@@ -6,7 +6,6 @@ import (
 	"time"
 
 	"github.com/Nurlan270/task-tracker-go/common/closer"
-	"github.com/Nurlan270/task-tracker-go/common/database"
 	"github.com/Nurlan270/task-tracker-go/common/hasher"
 	"github.com/Nurlan270/task-tracker-go/common/logger"
 	"github.com/Nurlan270/task-tracker-go/common/validator"
@@ -25,6 +24,7 @@ import (
 	"github.com/Nurlan270/task-tracker-go/user-service/internal/service"
 	cr "github.com/Nurlan270/task-tracker-go/user-service/internal/validator"
 
+	database "github.com/Nurlan270/task-tracker-go/common/database/postgres"
 	gpv "github.com/go-playground/validator/v10"
 )
 

@@ -11,7 +11,7 @@ import (
 	"github.com/testcontainers/testcontainers-go/modules/postgres"
 	"gorm.io/gorm"
 
-	"github.com/Nurlan270/task-tracker-go/common/database"
+	database "github.com/Nurlan270/task-tracker-go/common/database/postgres"
 )
 
 type ContainerConfig struct {
@@ -19,7 +19,7 @@ type ContainerConfig struct {
 	User     string
 	Password string
 
-	// Img defines docker image of postgres container (app uses "postgres:18-alpine")
+	// Img defines docker image of postgres container
 	Img string
 }
 
@@ -37,8 +37,6 @@ func NewDBContainer(ctx context.Context, t *testing.T, cfg *ContainerConfig) *po
 	}
 
 	t.Cleanup(func() {
-		t.Logf("terminating postgres container")
-
 		if err = testcontainers.TerminateContainer(pgc); err != nil {
 			t.Logf("failed to terminate postgres container: %s", err)
 		}

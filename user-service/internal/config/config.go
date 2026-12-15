@@ -1,7 +1,7 @@
 package config
 
 import (
-	"github.com/Nurlan270/task-tracker-go/common/database"
+	"github.com/Nurlan270/task-tracker-go/common/database/postgres"
 
 	"github.com/Nurlan270/task-tracker-go/user-service/internal/grpc"
 	"github.com/Nurlan270/task-tracker-go/user-service/internal/jwt"
@@ -10,7 +10,7 @@ import (
 
 type Config struct {
 	App      AppConfig       `yaml:"app"`
-	Database database.Config `yaml:"database"`
+	Database postgres.Config `yaml:"database"`
 	GRPC     grpc.Config     `yaml:"grpc"`
 	Kafka    kafka.Config    `yaml:"kafka"`
 	JWT      jwt.Config      `yaml:"jwt"`

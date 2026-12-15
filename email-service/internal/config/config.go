@@ -1,7 +1,7 @@
 package config
 
 import (
-	"github.com/Nurlan270/task-tracker-go/common/database"
+	"github.com/Nurlan270/task-tracker-go/common/database/postgres"
 
 	"github.com/Nurlan270/task-tracker-go/email-service/internal/grpc/taskservice"
 	"github.com/Nurlan270/task-tracker-go/email-service/internal/grpc/userservice"
@@ -13,7 +13,7 @@ type Config struct {
 	App         AppConfig          `yaml:"app"`
 	Kafka       kafka.Config       `yaml:"kafka"`
 	Mailjet     mailjet.Config     `yaml:"mailjet"`
-	Database    database.Config    `yaml:"database"`
+	Database    postgres.Config    `yaml:"database"`
 	UserService userservice.Config `yaml:"user_service"`
 	TaskService taskservice.Config `yaml:"task_service"`
 }

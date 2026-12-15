@@ -1,4 +1,4 @@
-package database
+package postgres
 
 import (
 	"database/sql"
@@ -8,8 +8,6 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 )
-
-//TODO: this package should be placed inside postgres folder for clarity & flexibility
 
 type Connector interface {
 	GetDSN() string
