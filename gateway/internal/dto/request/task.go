@@ -1,7 +1,5 @@
 package request
 
-import "github.com/Nurlan270/task-tracker-go/gateway/internal/entity"
-
 type CreateTask struct {
 	UserID      uint64 `validate:"required"`
 	Title       string `validate:"required" json:"title"`
@@ -31,8 +29,8 @@ type RestoreTask struct {
 }
 
 type ListTask struct {
-	UserID uint64            `validate:"required"`
-	Types  []entity.TaskType `validate:"required,dive,taskType" collection_format:"csv" form:"type"`
+	UserID uint64   `validate:"required"`
+	Types  []string `validate:"required,dive,taskType" collection_format:"csv" form:"type"`
 }
 
 type ToggleCompletion struct {

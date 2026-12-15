@@ -12,6 +12,9 @@ const tagTaskType = "taskType"
 
 var Messages = map[string]validator.MessageFunc{
 	tagTaskType: func(f gpv.FieldError, fname string) string {
-		return fmt.Sprintf("%s should be one of the following: uncompleted, completed, deleted", fname)
+		return fmt.Sprintf(
+			"%s should be one of the following: uncompleted, completed, deleted or mixed",
+			fname,
+		)
 	},
 }

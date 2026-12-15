@@ -30,6 +30,7 @@ const (
 	TaskType_UNCOMPLETED TaskType = 1
 	TaskType_COMPLETED   TaskType = 2
 	TaskType_DELETED     TaskType = 3
+	TaskType_MIXED       TaskType = 4 // All types above, except UNKNOWN
 )
 
 // Enum value maps for TaskType.
@@ -39,12 +40,14 @@ var (
 		1: "UNCOMPLETED",
 		2: "COMPLETED",
 		3: "DELETED",
+		4: "MIXED",
 	}
 	TaskType_value = map[string]int32{
 		"UNKNOWN":     0,
 		"UNCOMPLETED": 1,
 		"COMPLETED":   2,
 		"DELETED":     3,
+		"MIXED":       4,
 	}
 )
 
@@ -767,12 +770,13 @@ const file_task_v1_task_proto_rawDesc = "" +
 	"\x03ids\x18\x01 \x03(\x04R\x03ids\x12'\n" +
 	"\x05types\x18\x02 \x03(\x0e2\x11.task.v1.TaskTypeR\x05types\"<\n" +
 	"\x15ListByUserIDsResponse\x12#\n" +
-	"\x05tasks\x18\x01 \x03(\v2\r.task.v1.TaskR\x05tasks*D\n" +
+	"\x05tasks\x18\x01 \x03(\v2\r.task.v1.TaskR\x05tasks*O\n" +
 	"\bTaskType\x12\v\n" +
 	"\aUNKNOWN\x10\x00\x12\x0f\n" +
 	"\vUNCOMPLETED\x10\x01\x12\r\n" +
 	"\tCOMPLETED\x10\x02\x12\v\n" +
-	"\aDELETED\x10\x032\x96\x04\n" +
+	"\aDELETED\x10\x03\x12\t\n" +
+	"\x05MIXED\x10\x042\x96\x04\n" +
 	"\vTaskService\x128\n" +
 	"\x06Create\x12\x16.task.v1.CreateRequest\x1a\x16.google.protobuf.Empty\x128\n" +
 	"\x06Update\x12\x16.task.v1.UpdateRequest\x1a\x16.google.protobuf.Empty\x12@\n" +

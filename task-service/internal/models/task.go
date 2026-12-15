@@ -29,14 +29,22 @@ const (
 	TaskTypeUncompleted
 	TaskTypeCompleted
 	TaskTypeDeleted
+	TaskTypeMixed
+
+	_maxType = 5
 )
+
+// IsValid check whether TaskType is not of Unknown type and not out of types list.
+func (t TaskType) IsValid() bool {
+	return t > TaskTypeUnknown && t < _maxType
+}
 
 // ToTaskTypes converts proto task type slice to domain task type slice.
 func ToTaskTypes(protoTypes []taskV1.TaskType) []TaskType {
-	types := make([]TaskType, 0, len(protoTypes))
+	types := make([]TaskType, len(protoTypes))
 
-	for _, pt := range protoTypes {
-		types = append(types, TaskType(pt))
+	for i, pt := range protoTypes {
+		types[i] = TaskType(pt)
 	}
 
 	return types

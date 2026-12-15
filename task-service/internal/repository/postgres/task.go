@@ -143,36 +143,38 @@ func (r *TaskRepository) List(
 		query = query.Where("user_id = ?", userIDs[0])
 	}
 
-	var conditions *gorm.DB
+	var (
+		unscoped   bool
+		conditions *gorm.DB
+	)
 
+condLoop:
 	for _, t := range types {
 		switch t {
 		case models.TaskTypeUncompleted:
-			//	Uncompleted tasks
-			if conditions == nil {
-				conditions = db.Where("completed_at IS NULL")
-			} else {
-				conditions = conditions.Or("completed_at IS NULL")
-			}
-		case models.TaskTypeCompleted:
-			//	Completed tasks
-			if conditions == nil {
-				conditions = db.Where("completed_at IS NOT NULL")
-			} else {
-				conditions = conditions.Or("completed_at IS NOT NULL")
-			}
-		case models.TaskTypeDeleted:
-			//	Soft deleted tasks
-			query = query.Unscoped()
+			conditions = addCondition(conditions, db, "completed_at IS NULL")
 
-			if conditions == nil {
-				conditions = db.Where("deleted_at IS NOT NULL")
-			} else {
-				conditions = conditions.Or("deleted_at IS NOT NULL")
-			}
+		case models.TaskTypeCompleted:
+			conditions = addCondition(conditions, db, "completed_at IS NOT NULL")
+
+		case models.TaskTypeDeleted:
+			unscoped = true
+			conditions = addCondition(conditions, db, "deleted_at IS NOT NULL")
+
+		case models.TaskTypeMixed:
+			//	Reset all conditions as we will list all types
+			conditions = nil
+			unscoped = true
+
+			break condLoop // break, no need to continue
+
 		default:
-			panic(fmt.Errorf("unknown task type: %d", t))
+			return nil, fmt.Errorf("%s: unknown task type: %v", op, t)
 		}
+	}
+
+	if unscoped {
+		query = query.Unscoped()
 	}
 
 	if conditions != nil {
@@ -220,4 +222,12 @@ func (r *TaskRepository) ToggleCompletion(ctx context.Context, task *models.Task
 	}
 
 	return nil
+}
+
+func addCondition(conditions, db *gorm.DB, conditionQuery string) *gorm.DB {
+	if conditions == nil {
+		return db.Where(conditionQuery)
+	}
+
+	return conditions.Or(conditionQuery)
 }

@@ -246,6 +246,68 @@ func (s *TaskServiceTestSuite) TestList() {
 		s.Require().EqualValues(1, list.Tasks[0].Id)
 	})
 
+	s.Run("it should return list of all tasks", func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+		defer cancel()
+
+		//	Create task 1
+		_, err := s.taskSvc.Create(ctx, &taskV1.CreateRequest{
+			UserId:      1,
+			Title:       "Some title 1",
+			Description: "Some description",
+		})
+
+		s.Require().NoError(err)
+		s.Require().Equal(codes.OK, status.Code(err))
+
+		//	Create task 2
+		_, err = s.taskSvc.Create(ctx, &taskV1.CreateRequest{
+			UserId:      1,
+			Title:       "Some title 2",
+			Description: "Some description",
+		})
+
+		s.Require().NoError(err)
+		s.Require().Equal(codes.OK, status.Code(err))
+
+		//	Create task 3
+		_, err = s.taskSvc.Create(ctx, &taskV1.CreateRequest{
+			UserId:      1,
+			Title:       "Some title 3",
+			Description: "Some description",
+		})
+
+		s.Require().NoError(err)
+		s.Require().Equal(codes.OK, status.Code(err))
+
+		//	Toggle task 1 as completed
+		_, err = s.taskSvc.ToggleCompletion(ctx, &taskV1.ToggleCompletionRequest{ //nolint:ineffassign
+			UserId: 1,
+			TaskId: 1,
+		})
+
+		s.Require().NoError(err)
+		s.Require().Equal(codes.OK, status.Code(err))
+
+		//	Soft delete task 3
+		_, err = s.taskSvc.SoftDelete(ctx, &taskV1.SoftDeleteRequest{ //nolint:ineffassign
+			UserId: 1,
+			TaskId: 3,
+		})
+
+		s.Require().NoError(err)
+		s.Require().Equal(codes.OK, status.Code(err))
+
+		//	Get the list of all tasks using mixed type
+		list, err := s.taskSvc.List(ctx, &taskV1.ListRequest{
+			UserId: 1,
+			Types:  []taskV1.TaskType{taskV1.TaskType_MIXED},
+		})
+
+		s.Require().NoError(err)
+		s.Require().Len(list.Tasks, 3)
+	})
+
 	s.Run("it should not return list of deleted tasks in un/completed list", func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 		defer cancel()
@@ -313,9 +375,10 @@ func (s *TaskServiceTestSuite) TestList() {
 		s.Require().Equal(codes.InvalidArgument, status.Code(err))
 
 		//	Get the list of tasks using some invalid types
+		//	UNKNOWN (0) is also considered as invalid
 		resp2, err := s.taskSvc.List(ctx, &taskV1.ListRequest{
 			UserId: 1,
-			Types:  []taskV1.TaskType{12, 100, -1},
+			Types:  []taskV1.TaskType{0, 12, 100, -1},
 		})
 
 		s.Require().Error(err)

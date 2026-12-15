@@ -16,15 +16,12 @@ func TaskTypeCustomRule() validator.CustomRule {
 }
 
 func validateTaskType(fl gpv.FieldLevel) bool {
-	value := models.TaskType(fl.Field().Int())
+	value := fl.Field().Interface()
 
-	switch value {
-	case models.TaskTypeUncompleted,
-		models.TaskTypeCompleted,
-		models.TaskTypeDeleted:
-		return true
-	default:
-		//	All other non-matching types including Unknown type will return false
+	t, ok := value.(models.TaskType)
+	if !ok || !t.IsValid() {
 		return false
 	}
+
+	return true
 }

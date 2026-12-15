@@ -5,8 +5,7 @@ import (
 
 	"github.com/Nurlan270/task-tracker-go/common/validator"
 
-	"github.com/Nurlan270/task-tracker-go/gateway/internal/entity"
-
+	taskV1 "github.com/Nurlan270/task-tracker-go/protos/gen/proto/task/v1"
 	gpv "github.com/go-playground/validator/v10"
 )
 
@@ -18,14 +17,11 @@ func TaskTypeCustomRule() validator.CustomRule {
 }
 
 func validateTaskType(fl gpv.FieldLevel) bool {
-	value := entity.TaskType(strings.ToLower(fl.Field().String()))
+	value := fl.Field().String()
 
-	switch value {
-	case entity.TaskTypeUncompleted,
-		entity.TaskTypeCompleted,
-		entity.TaskTypeDeleted:
-		return true
-	default:
+	if _, ok := taskV1.TaskType_value[strings.ToUpper(value)]; !ok {
 		return false
 	}
+
+	return true
 }

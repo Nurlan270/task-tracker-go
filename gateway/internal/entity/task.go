@@ -1,6 +1,7 @@
 package entity
 
 import (
+	"strings"
 	"time"
 
 	taskV1 "github.com/Nurlan270/task-tracker-go/protos/gen/proto/task/v1"
@@ -14,34 +15,22 @@ type Task struct {
 	CompletedAt *time.Time `json:"completed_at"`
 }
 
-type TaskType string
+// ToProtoTaskTypes converts slice of task types from string to proto representation.
+func ToProtoTaskTypes(types []string) []taskV1.TaskType {
+	pts := make([]taskV1.TaskType, len(types))
 
-const (
-	TaskTypeUncompleted TaskType = "uncompleted"
-	TaskTypeCompleted   TaskType = "completed"
-	TaskTypeDeleted     TaskType = "deleted"
-)
-
-// ToProtoTaskTypes converts slice of TaskType from string to proto representation.
-func ToProtoTaskTypes(types []TaskType) []taskV1.TaskType {
-	protoTypes := make([]taskV1.TaskType, 0, len(types))
-
-	for _, t := range types {
+	for i, t := range types {
 		var pt taskV1.TaskType
 
-		switch t {
-		case TaskTypeUncompleted:
-			pt = taskV1.TaskType_UNCOMPLETED
-		case TaskTypeCompleted:
-			pt = taskV1.TaskType_COMPLETED
-		case TaskTypeDeleted:
-			pt = taskV1.TaskType_DELETED
-		default:
+		ptInt32, ok := taskV1.TaskType_value[strings.ToUpper(t)]
+		if ok {
+			pt = taskV1.TaskType(ptInt32)
+		} else {
 			pt = taskV1.TaskType_UNKNOWN
 		}
 
-		protoTypes = append(protoTypes, pt)
+		pts[i] = pt
 	}
 
-	return protoTypes
+	return pts
 }
