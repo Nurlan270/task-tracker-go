@@ -72,28 +72,54 @@
   function hasErrorsField(body) {
     return body && Object.prototype.hasOwnProperty.call(body, "errors");
   }
+  function normalizeValidationErrors(errors) {
+    if (!errors) return [];
+
+    // New API shape: [{ field: "title", message: "Title is required." }]
+    if (Array.isArray(errors)) {
+      return errors.map(item => {
+        if (item && typeof item === "object") {
+          return { field: String(item.field || ""), message: item.message == null ? "" : String(item.message) };
+        }
+        return { field: "", message: String(item) };
+      }).filter(item => item.message);
+    }
+
+    // Backward compatibility: { title: ["Title is required."] }
+    if (typeof errors === "object") {
+      return Object.entries(errors).flatMap(([field, value]) =>
+        errorMessages(value).map(message => ({ field, message }))
+      );
+    }
+
+    return [{ field: "", message: String(errors) }];
+  }
   function errorMessages(value) {
     if (value == null) return [];
     if (Array.isArray(value)) return value.flatMap(errorMessages);
-    if (typeof value === "object") {
-      return Object.entries(value).flatMap(([key, val]) => errorMessages(val).map(message => key ? key + ": " + message : message));
-    }
+    if (typeof value === "object") return Object.values(value).flatMap(errorMessages);
     return [String(value)];
   }
   function showFailure(body, $container, fieldTargets, fallback) {
     if (hasErrorsField(body)) {
-      const errors = body.errors || {};
-      if (fieldTargets) {
-        Object.keys(fieldTargets).forEach(field => {
-          const $target = fieldTargets[field];
-          $target.text("");
-          const matchingKeys = Object.keys(errors).filter(key => key.toLowerCase() === field.toLowerCase());
-          $target.text(matchingKeys.flatMap(key => errorMessages(errors[key])).join("; "));
-        });
-      }
-      const unknownFields = Object.entries(errors).filter(([key]) => !fieldTargets || !Object.keys(fieldTargets).some(field => field.toLowerCase() === key.toLowerCase()));
-      const formatted = unknownFields.flatMap(([, value]) => errorMessages(value)).join("\n");
-      if ($container) $container.text(formatted);
+      const entries = normalizeValidationErrors(body.errors);
+      const targets = fieldTargets || {};
+
+      Object.keys(targets).forEach(field => {
+        const $target = targets[field];
+        $target.text(entries
+          .filter(entry => entry.field.toLowerCase() === field.toLowerCase())
+          .map(entry => entry.message)
+          .join("; "));
+      });
+
+      const unknownFields = entries.filter(entry =>
+        !entry.field || !Object.keys(targets).some(field => field.toLowerCase() === entry.field.toLowerCase())
+      );
+      const formatted = unknownFields.map(entry =>
+        (entry.field ? entry.field + ": " : "") + entry.message
+      ).join("\n");
+      if ($container) $container.text(formatted || (entries.length ? "" : body.message || fallback || ""));
       return;
     }
     if ($container) $container.text(body.message || fallback || "");

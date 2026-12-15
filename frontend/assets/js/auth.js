@@ -38,28 +38,50 @@
     return [String(value)];
   }
 
+  function normalizeValidationErrors(errors) {
+    if (!errors) return [];
+
+    // New API shape: [{ field: "title", message: "Title is required." }]
+    if (Array.isArray(errors)) {
+      return errors.map(function (item) {
+        if (item && typeof item === "object") {
+          return [String(item.field || ""), item.message == null ? "" : String(item.message)];
+        }
+        return ["", flattenErrors(item).join(" ")];
+      }).filter(function (entry) { return entry[1]; });
+    }
+
+    // Backward compatibility: { title: ["Title is required."] }
+    if (typeof errors === "object") {
+      return Object.entries(errors).map(function ([field, value]) {
+        return [field, flattenErrors(value).join(" ")];
+      }).filter(function (entry) { return entry[1]; });
+    }
+
+    return [["", String(errors)]];
+  }
+
   function handleError(xhr, $form) {
     const body = responseBody(xhr);
     const errors = body.errors || body.validation_errors || null;
+    const errorEntries = normalizeValidationErrors(errors);
     let firstInvalid = null;
-    const errorEntries = errors && typeof errors === "object" ? Object.entries(errors) : [];
+    let hasUnmappedError = false;
 
     if (errorEntries.length) {
-      errorEntries.forEach(function ([field, value]) {
-        const messages = flattenErrors(value).join(" ");
-        const $input = $form.find('[name="' + field + '"]');
+      errorEntries.forEach(function ([field, message]) {
+        const $input = field ? $form.find('[name="' + field + '"]') : $();
         if ($input.length) {
           $input.attr("aria-invalid", "true").closest(".form-field").addClass("has-error");
-          $form.find('[data-error-for="' + field + '"]').text(messages);
+          $form.find('[data-error-for="' + field + '"]').text(message);
           if (!firstInvalid) firstInvalid = $input;
         } else {
-          showAlert(messages, "error");
+          hasUnmappedError = true;
+          showAlert((field ? field + ": " : "") + message, "error");
         }
       });
       // Validation errors take precedence over the generic API message.
-      if (!firstInvalid && !errorEntries.some(([field]) => $form.find('[name="' + field + '"]').length === 0)) {
-        $("#form-alert").prop("hidden", true).text("");
-      }
+      if (!hasUnmappedError) $("#form-alert").prop("hidden", true).text("");
     } else {
       showAlert(body.message, "error");
     }
