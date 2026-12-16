@@ -84,6 +84,7 @@ func (l *Logger) SetOp(v string) *zap.Logger {
 	return l.With(zap.String("op", v))
 }
 
+// Close closes Logger, syncs underlying zap.Logger and closes opened log file if any.
 func (l *Logger) Close() error {
 	if l == nil {
 		return nil

@@ -62,7 +62,7 @@ func MustLoadFromPath[C any](path string) *C {
 }
 
 // LoadFromPath fills config with data from the configuration file located in path.
-// It will also fill config with data from .env file if env struct tags provided on passed struct
+// It will also fill config with data from .env file if env struct tags provided on passed struct.
 func LoadFromPath[C any](path string) (*C, error) {
 	var cfg C
 

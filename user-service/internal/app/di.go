@@ -3,7 +3,6 @@ package app
 import (
 	"context"
 	"fmt"
-	"time"
 
 	"github.com/Nurlan270/task-tracker-go/common/closer"
 	"github.com/Nurlan270/task-tracker-go/common/hasher"
@@ -73,7 +72,7 @@ func (c *diContainer) DB() *gorm.DB {
 
 		c.db = db
 
-		closer.Add("Database", func() error {
+		closer.Add("Database", func(_ context.Context) error {
 			return sqlDB.Close()
 		})
 	}
@@ -199,10 +198,7 @@ func (c *diContainer) KafkaClient() *kgo.Client {
 
 		c.kfkClient = client
 
-		closer.Add("Kafka client", func() error {
-			ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-			defer cancel() // todo: this should be replaced with ctx from Add methods fn
-
+		closer.Add("Kafka client", func(ctx context.Context) error {
 			if err = client.Flush(ctx); err != nil {
 				return fmt.Errorf("failed to flush kafka client: %w", err)
 			}

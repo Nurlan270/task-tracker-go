@@ -170,7 +170,7 @@ func (s *MailerService) StartMidnightSender(ctx context.Context) { //nolint:gocy
 				})
 			}
 
-			res, err := s.mjClient.SendMailV31(&mj.MessagesV31{
+			_, err = s.mjClient.SendMailV31(&mj.MessagesV31{
 				Info: messageEnvelopes,
 			})
 			if err != nil {
@@ -178,7 +178,7 @@ func (s *MailerService) StartMidnightSender(ctx context.Context) { //nolint:gocy
 				return
 			}
 
-			log.Info("Daily reports sent successfully", zap.Any("info", res))
+			log.Info("Daily reports sent successfully")
 		}
 	}))
 	if err != nil {
@@ -187,7 +187,7 @@ func (s *MailerService) StartMidnightSender(ctx context.Context) { //nolint:gocy
 
 	c.Start()
 
-	closer.Add("cron / Midnight sender", func() error {
+	closer.Add("cron / Midnight sender", func(_ context.Context) error {
 		if !c.StopWithTimeout(2 * time.Second) {
 			return errors.New("cron: midnight sender does not stop gracefully")
 		}
@@ -227,6 +227,8 @@ func (s *MailerService) StartEventSender(ctx context.Context) {
 
 			fetches.EachPartition(func(p kgo.FetchTopicPartition) {
 				for _, record := range p.Records {
+					// fixme: everything within this loop should be moved to
+					//  separate service method and called from here
 					if ctx.Err() != nil {
 						return // context canceled, exit
 					}
@@ -288,6 +290,9 @@ func (s *MailerService) dispatchEvent(ctx context.Context, event *kafka.EventEnv
 	return nil
 }
 
+// fixme: this method should not be here, it should be moved to some other part of the app
+//
+//	which determines which email template to pick based on event information
 func (s *MailerService) getEmailHTMLPart(user *entity.User) (string, error) {
 	uncompletedTasks := make([]string, 0)
 	completedTasks := make([]string, 0)

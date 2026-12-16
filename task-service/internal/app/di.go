@@ -1,6 +1,8 @@
 package app
 
 import (
+	"context"
+
 	"github.com/Nurlan270/task-tracker-go/common/closer"
 	"github.com/Nurlan270/task-tracker-go/common/logger"
 	"github.com/Nurlan270/task-tracker-go/common/validator"
@@ -48,7 +50,7 @@ func (c *diContainer) DB() *gorm.DB {
 
 		c.db = db
 
-		closer.Add("Database", func() error {
+		closer.Add("Database", func(_ context.Context) error {
 			return sqlDB.Close()
 		})
 	}

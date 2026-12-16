@@ -3,7 +3,6 @@ package app
 import (
 	"context"
 	"fmt"
-	"time"
 
 	"github.com/Nurlan270/task-tracker-go/common/closer"
 	"github.com/twmb/franz-go/pkg/kgo"
@@ -85,10 +84,7 @@ func (c *diContainer) KafkaClient() *kgo.Client {
 
 		c.kfkClient = client
 
-		closer.Add("Kafka client", func() error {
-			ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-			defer cancel() // todo: this should be replaced with ctx from Add methods fn
-
+		closer.Add("Kafka client", func(ctx context.Context) error {
 			if err = client.Flush(ctx); err != nil {
 				return fmt.Errorf("failed to flush kafka client: %w", err)
 			}
@@ -147,7 +143,7 @@ func (c *diContainer) DB() *gorm.DB {
 
 		c.db = db
 
-		closer.Add("Database", func() error {
+		closer.Add("Database", func(_ context.Context) error {
 			return sqlDB.Close()
 		})
 	}
@@ -193,7 +189,7 @@ func (c *diContainer) GRPCConnTaskService() *grpc.ClientConn {
 			panic(fmt.Sprintf("failed to connect to task service: %s", err))
 		}
 
-		closer.Add("gRPC / Task Service Connection", func() error {
+		closer.Add("gRPC / Task Service Connection", func(_ context.Context) error {
 			return conn.Close()
 		})
 
@@ -221,7 +217,7 @@ func (c *diContainer) GRPCConnUserService() *grpc.ClientConn {
 			panic(fmt.Sprintf("failed to connect to user service: %s", err))
 		}
 
-		closer.Add("gRPC / User Service Connection", func() error {
+		closer.Add("gRPC / User Service Connection", func(_ context.Context) error {
 			return conn.Close()
 		})
 

@@ -47,7 +47,7 @@ func (a *App) initDeps() {
 func (a *App) initLogger() {
 	logger.Init(a.cfg)
 
-	closer.Add("Logger", func() error {
+	closer.Add("Logger", func(_ context.Context) error {
 		return logger.Get().Close()
 	})
 }

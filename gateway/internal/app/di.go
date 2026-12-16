@@ -121,7 +121,7 @@ func (c *diContainer) UserGRPCConn() *grpc.ClientConn {
 			panic(fmt.Sprintf("failed to connect to user service: %s", err))
 		}
 
-		closer.Add("gRPC / User Service Client", func() error {
+		closer.Add("gRPC / User Service Connection", func(_ context.Context) error {
 			return conn.Close()
 		})
 
@@ -141,7 +141,7 @@ func (c *diContainer) TaskGRPCConn() *grpc.ClientConn {
 			panic(fmt.Sprintf("failed to connect to task service: %s", err))
 		}
 
-		closer.Add("gRPC / Task Service Client", func() error {
+		closer.Add("gRPC / Task Service Connection", func(_ context.Context) error {
 			return conn.Close()
 		})
 
@@ -276,7 +276,7 @@ func (c *diContainer) RDB() *redis.Client {
 			panic(fmt.Sprintf("failed to connect to redis server: %s", err))
 		}
 
-		closer.Add("Redis client", func() error {
+		closer.Add("Redis client", func(_ context.Context) error {
 			return rdb.Close()
 		})
 

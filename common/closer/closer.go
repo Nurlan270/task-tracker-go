@@ -11,8 +11,11 @@ import (
 )
 
 type closeFn struct {
+	//	Name of the resource to close
 	name string
-	fn   func() error
+
+	//	Closer method on that resource
+	fn func(context.Context) error
 }
 
 type closer struct {
@@ -21,15 +24,15 @@ type closer struct {
 	funcs []closeFn
 }
 
-// Global closer.
+// Global closer instance.
 var globalCloser = &closer{}
 
-// Add adds new resource into closer's resource list.
-func Add(name string, fn func() error) {
+// Add appends new resource into closer's resource list.
+func Add(name string, fn func(ctx context.Context) error) {
 	globalCloser.add(name, fn)
 }
 
-func (c *closer) add(name string, fn func() error) {
+func (c *closer) add(name string, fn func(ctx context.Context) error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
@@ -49,17 +52,16 @@ func (c *closer) closeAll(ctx context.Context) {
 		c.mu.Unlock()
 
 		if len(funcs) == 0 {
-			return
+			return // Nothing to close
 		}
 
-		log := logger.Get().SetOp("Close All")
+		log := logger.Get().SetOp("common.closer.closeAll")
 
 		log.Info("Started closing resources", zap.Int("count", len(funcs)))
 
 		//	LIFO
 		for i := len(funcs) - 1; i >= 0; i-- {
-			// Context of current resource; with timeout of 2 seconds
-			// to avoid blocking the closing process
+			// Context of current resource, with timeout of 2 seconds to avoid blocking the closing process
 			rCtx, rCancel := context.WithTimeout(ctx, 2*time.Second)
 
 			f := funcs[i]
@@ -68,7 +70,7 @@ func (c *closer) closeAll(ctx context.Context) {
 			log.Info("Closing resource", zap.String("name", f.name))
 
 			go func() {
-				done <- f.fn() //fixme: we should pass rCtx into fn to control ctx flow
+				done <- f.fn(rCtx)
 			}()
 
 			var err error
