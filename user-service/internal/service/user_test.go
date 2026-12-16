@@ -49,7 +49,7 @@ func (s *UserServiceTestSuite) SetupSuite() {
 	defer cancel()
 
 	//	Load config
-	cfg := config.MustLoadYML[appcfg.Config]("../../config/test.yml")
+	cfg := config.MustLoadFromPath[appcfg.Config]("../../config/test.yml")
 
 	//	Init noop logger
 	logger.InitNoop()

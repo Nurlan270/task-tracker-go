@@ -14,6 +14,9 @@ import (
 	httplib "github.com/Nurlan270/task-tracker-go/gateway/internal/transport/http"
 )
 
+//fixme: currently if access token is expired or not set & there's refresh token,
+// then if user try to login he will get new token pair, and the old one will not get revoked
+
 type AuthMiddleware struct {
 	userSvc *service.UserService
 }
