@@ -22,6 +22,8 @@ func NewUserRepository(db *gorm.DB) *UserRepository {
 }
 
 func (r *UserRepository) Create(ctx context.Context, user *models.User) (uint, error) {
+	const op = "repository.postgres.user.Create"
+
 	db := ctxlib.GetDB(ctx, r.db)
 
 	err := gorm.G[models.User](db).Create(ctx, user)
@@ -30,13 +32,15 @@ func (r *UserRepository) Create(ctx context.Context, user *models.User) (uint, e
 			return 0, errs.ErrUserAlreadyExists
 		}
 
-		return 0, fmt.Errorf("failed to create user: %w", err)
+		return 0, fmt.Errorf("%s: error creating user: %w", op, err)
 	}
 
 	return user.ID, nil
 }
 
 func (r *UserRepository) FindByEmail(ctx context.Context, email string) (models.User, error) {
+	const op = "repository.postgres.user.FindByEmail"
+
 	db := ctxlib.GetDB(ctx, r.db)
 
 	user, err := gorm.G[models.User](db).Where("email = ?", email).First(ctx)
@@ -45,19 +49,20 @@ func (r *UserRepository) FindByEmail(ctx context.Context, email string) (models.
 			return models.User{}, errs.ErrUserNotFound
 		}
 
-		return models.User{}, fmt.Errorf("failed to find user by email: %w", err)
+		return models.User{}, fmt.Errorf("%s: error finding user: %w", op, err)
 	}
 
 	return user, nil
 }
 
 func (r *UserRepository) ListAllUsers(ctx context.Context) ([]models.User, error) {
-	//todo: add op and append it to each error message
+	const op = "repository.postgres.user.ListAllUsers"
+
 	db := ctxlib.GetDB(ctx, r.db)
 
 	users, err := gorm.G[models.User](db).Select("id", "name", "email").Find(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("error getting users: %w", err)
+		return nil, fmt.Errorf("%s: error selecting users: %w", op, err)
 	}
 
 	return users, nil
