@@ -2,17 +2,13 @@ package app
 
 import (
 	"context"
+	"github.com/Nurlan270/task-tracker-go/task-service/internal/grpc"
 
 	"github.com/Nurlan270/task-tracker-go/common/closer"
-	"github.com/Nurlan270/task-tracker-go/common/logger"
 	"github.com/Nurlan270/task-tracker-go/common/validator"
-	"github.com/grpc-ecosystem/go-grpc-middleware/v2/interceptors/logging"
-	"github.com/grpc-ecosystem/go-grpc-middleware/v2/interceptors/recovery"
-	"google.golang.org/grpc"
 	"gorm.io/gorm"
 
 	"github.com/Nurlan270/task-tracker-go/task-service/internal/config"
-	"github.com/Nurlan270/task-tracker-go/task-service/internal/grpc/interceptors"
 	"github.com/Nurlan270/task-tracker-go/task-service/internal/repository"
 	"github.com/Nurlan270/task-tracker-go/task-service/internal/repository/postgres"
 	"github.com/Nurlan270/task-tracker-go/task-service/internal/service"
@@ -30,7 +26,7 @@ type diContainer struct {
 	db        *gorm.DB
 	validator *validator.Validate
 
-	//	GRPC
+	//	gRPC Server
 	grpcSrv *grpc.Server
 
 	//	Services
@@ -73,20 +69,7 @@ func (c *diContainer) Validator() *validator.Validate {
 
 func (c *diContainer) GRPCServer() *grpc.Server {
 	if c.grpcSrv == nil {
-		c.grpcSrv = grpc.NewServer(
-			grpc.ConnectionTimeout(c.cfg.GRPC.Timeout),
-			//	Interceptors
-			grpc.ChainUnaryInterceptor(
-				//	Logger
-				logging.UnaryServerInterceptor(
-					interceptors.LoggerInterceptor(logger.Get()),
-				),
-				//	Recovery
-				recovery.UnaryServerInterceptor(
-					recovery.WithRecoveryHandler(interceptors.PanicRecoveryHandler),
-				),
-			),
-		)
+		c.grpcSrv = grpc.NewServer(c.cfg.GRPC)
 	}
 
 	return c.grpcSrv

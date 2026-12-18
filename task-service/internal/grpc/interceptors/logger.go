@@ -29,7 +29,7 @@ func LoggerInterceptor(l *logger.Logger) logging.Logger {
 			)
 		}
 
-		log := l.WithOptions(zap.AddCallerSkip(1)).With(zapFields...)
+		log := l.WithOptions(zap.WithCaller(false)).With(zapFields...)
 
 		switch lvl {
 		case logging.LevelDebug:

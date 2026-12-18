@@ -2,7 +2,6 @@ package app
 
 import (
 	"context"
-	"net"
 	"os/signal"
 	"syscall"
 	"time"
@@ -39,7 +38,7 @@ func (a *App) initDeps() {
 	deps := []func(){
 		a.initLogger,
 		a.migrateDB,
-		a.initGRPC,
+		a.registerGRPCServices,
 	}
 
 	for _, init := range deps {
@@ -66,44 +65,11 @@ func (a *App) migrateDB() {
 	}
 }
 
-func (a *App) initGRPC() {
+func (a *App) registerGRPCServices() {
 	grpcSrv := a.di.GRPCServer()
 
+	//	Register gRPC services
 	taskV1.RegisterTaskServiceServer(grpcSrv, a.di.TaskService())
-}
-
-func (a *App) startGRPCServer(ctx context.Context) {
-	log := logger.Get().SetOp("app.startGRPCServer")
-
-	listener, err := net.Listen("tcp", a.cfg.GRPC.GetAddr())
-	if err != nil {
-		log.Fatal("failed to listen on tcp", zap.Error(err))
-	}
-
-	grpcSrv := a.di.GRPCServer()
-
-	grpcSrvErr := make(chan error, 1)
-
-	go func() {
-		log.Info("Starting gRPC server", zap.String("address", a.cfg.GRPC.GetAddr()))
-
-		if err = grpcSrv.Serve(listener); err != nil {
-			grpcSrvErr <- err
-			return
-		}
-
-		grpcSrvErr <- nil
-	}()
-
-	select {
-	case <-ctx.Done():
-		log.Info("Shutting down gRPC server")
-
-		//	Shutting down gRPC server
-		grpcSrv.GracefulStop()
-	case err = <-grpcSrvErr:
-		log.Error("failed to serve gRPC", zap.Error(err))
-	}
 }
 
 func (a *App) Run() {
@@ -111,12 +77,12 @@ func (a *App) Run() {
 
 	log.Info("Starting application")
 
-	//	Catch signals
-	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	//	Register signals
+	sig, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 
 	//	Start components
-	a.startGRPCServer(ctx)
+	a.di.GRPCServer().Start(sig)
 
 	//	10 Seconds to close all opened resources
 	closeCtx, closeCancel := context.WithTimeout(context.Background(), 10*time.Second)
