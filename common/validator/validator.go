@@ -50,12 +50,12 @@ func (v *Validate) Struct(s any) error {
 		return err
 	}
 
-	errs := make([]FieldViolation, 0, len(vErrs))
-	for _, vErr := range vErrs {
-		errs = append(errs, FieldViolation{
+	errs := make([]FieldViolation, len(vErrs))
+	for i, vErr := range vErrs {
+		errs[i] = FieldViolation{
 			Field:   vErr.Field(),
 			Message: v.getMessage(vErr),
-		})
+		}
 	}
 
 	return &ErrValidation{errors: errs}
@@ -124,16 +124,16 @@ func (v *Validate) RegisterCustomMessages(messages map[string]MessageFunc) {
 func (v *Validate) getMessage(f gpv.FieldError) string {
 	for tag, msg := range v.messageMap {
 		if tag == f.Tag() {
-			return msg(f, formatFieldName(f.StructField()))
+			return msg(f, toSentenceCase(f.Field()))
 		}
 	}
 
-	return v.messageMap[messageDefault](f, formatFieldName(f.StructField()))
+	return v.messageMap[messageDefault](f, toSentenceCase(f.Field()))
 }
 
-// formatFieldName formats field's name
-// from "SomeFieldName" to "Some field name".
-func formatFieldName(name string) string {
-	s := strcase.ToDelimited(name, ' ')
+// toSentenceCase formats string to sentence case.
+// E.g. "some_field" -> "Some field"
+func toSentenceCase(s string) string {
+	s = strcase.ToDelimited(s, ' ')
 	return strings.ToUpper(s[:1]) + strings.ToLower(s[1:])
 }

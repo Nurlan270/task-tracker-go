@@ -12,6 +12,6 @@ const tagTaskType = "taskType"
 
 var Messages = map[string]validator.MessageFunc{
 	tagTaskType: func(f gpv.FieldError, fname string) string {
-		return fmt.Sprintf("%s is unknown", fname)
+		return fmt.Sprintf("%s is unknown task type", fname)
 	},
 }

@@ -22,13 +22,13 @@ func ToHTTP(err error) *response.Response {
 
 	statusCode := httpStatus(appErr.Code)
 
-	violations := make([]response.FieldViolation, 0, len(appErr.Violations))
+	violations := make([]response.FieldViolation, len(appErr.Violations))
 	if len(appErr.Violations) > 0 {
-		for _, v := range appErr.Violations {
-			violations = append(violations, response.FieldViolation{
+		for i, v := range appErr.Violations {
+			violations[i] = response.FieldViolation{
 				Field:   v.Key,
 				Message: v.Description,
-			})
+			}
 		}
 	}
 

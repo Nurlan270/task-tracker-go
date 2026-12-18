@@ -3,8 +3,8 @@ package validator
 import "fmt"
 
 type FieldViolation struct {
-	Field   string `json:"field"`
-	Message string `json:"message"`
+	Field   string
+	Message string
 }
 
 type ErrValidation struct {
