@@ -19,6 +19,10 @@ kafka:
     - kafka-3:9092
   event_emitter_interval: 15s
 
+worker:
+  token_cleaner:
+    interval: 3h
+
 jwt:
   issuer: "user-service.jwt.token-manager"
   access_ttl: 15m

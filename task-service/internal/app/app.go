@@ -82,7 +82,7 @@ func (a *App) Run() {
 	defer stop()
 
 	//	Start components
-	a.di.GRPCServer().Start(sig)
+	a.di.GRPCServer().Start(sig) // this blocks
 
 	//	10 Seconds to close all opened resources
 	closeCtx, closeCancel := context.WithTimeout(context.Background(), 10*time.Second)

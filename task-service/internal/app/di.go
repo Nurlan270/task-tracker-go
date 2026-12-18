@@ -2,13 +2,13 @@ package app
 
 import (
 	"context"
-	"github.com/Nurlan270/task-tracker-go/task-service/internal/grpc"
 
 	"github.com/Nurlan270/task-tracker-go/common/closer"
 	"github.com/Nurlan270/task-tracker-go/common/validator"
 	"gorm.io/gorm"
 
 	"github.com/Nurlan270/task-tracker-go/task-service/internal/config"
+	"github.com/Nurlan270/task-tracker-go/task-service/internal/grpc"
 	"github.com/Nurlan270/task-tracker-go/task-service/internal/repository"
 	"github.com/Nurlan270/task-tracker-go/task-service/internal/repository/postgres"
 	"github.com/Nurlan270/task-tracker-go/task-service/internal/service"

@@ -6,6 +6,7 @@ import (
 	"github.com/Nurlan270/task-tracker-go/user-service/internal/grpc"
 	"github.com/Nurlan270/task-tracker-go/user-service/internal/jwt"
 	"github.com/Nurlan270/task-tracker-go/user-service/internal/kafka"
+	"github.com/Nurlan270/task-tracker-go/user-service/internal/worker"
 )
 
 type Config struct {
@@ -13,6 +14,7 @@ type Config struct {
 	Database postgres.Config `yaml:"database"`
 	GRPC     grpc.Config     `yaml:"grpc"`
 	Kafka    kafka.Config    `yaml:"kafka"`
+	Worker   worker.Config   `yaml:"worker"`
 	JWT      jwt.Config      `yaml:"jwt"`
 }
 

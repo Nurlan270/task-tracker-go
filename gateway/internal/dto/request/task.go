@@ -1,39 +1,39 @@
 package request
 
 type CreateTask struct {
-	UserID      uint64 `validate:"required" json:"-"`
-	Title       string `validate:"required" json:"title"`
-	Description string `                    json:"description"`
+	UserID      uint64 `json:"-"           validate:"required"`
+	Title       string `json:"title"       validate:"required"`
+	Description string `json:"description"`
 }
 
 type UpdateTask struct {
-	UserID      uint64 `validate:"required" json:"-"`
-	TaskID      uint64 `validate:"required" json:"task_id"     uri:"id"`
-	Title       string `validate:"required" json:"title"`
-	Description string `                    json:"description"`
+	UserID      uint64 `json:"-"           validate:"required"`
+	TaskID      uint64 `json:"task_id"     validate:"required" uri:"id"`
+	Title       string `json:"title"       validate:"required"`
+	Description string `json:"description"`
 }
 
 type SoftDeleteTask struct {
-	UserID uint64 `validate:"required" json:"-"`
-	TaskID uint64 `validate:"required" json:"task_id" uri:"id"`
+	UserID uint64 `json:"-"       validate:"required"`
+	TaskID uint64 `json:"task_id" validate:"required" uri:"id"`
 }
 
 type BatchDeleteTask struct {
-	UserID uint64   `validate:"required" json:"-"`
-	IDs    []uint64 `validate:"required" json:"ids"`
+	UserID uint64   `json:"-"   validate:"required"`
+	IDs    []uint64 `json:"ids" validate:"required"`
 }
 
 type RestoreTask struct {
-	UserID uint64 `validate:"required" json:"-"`
-	TaskID uint64 `validate:"required" json:"task_id" uri:"id"`
+	UserID uint64 `json:"-"       validate:"required"`
+	TaskID uint64 `json:"task_id" validate:"required" uri:"id"`
 }
 
 type ListTask struct {
-	UserID uint64   `validate:"required" json:"-"`
-	Types  []string `validate:"required,dive,taskType" json:"type" collection_format:"csv" form:"type"`
+	UserID uint64   `json:"-"    validate:"required"`
+	Types  []string `json:"type" validate:"required,dive,taskType" collection_format:"csv" form:"type"`
 }
 
 type ToggleCompletion struct {
-	UserID uint64 `validate:"required" json:"-"`
-	TaskID uint64 `validate:"required" json:"task_id" uri:"id"`
+	UserID uint64 `json:"-"       validate:"required"`
+	TaskID uint64 `json:"task_id" validate:"required" uri:"id"`
 }

@@ -3,13 +3,15 @@ package grpc
 import (
 	"context"
 	"fmt"
+	"net"
+
 	"github.com/Nurlan270/task-tracker-go/common/logger"
-	"github.com/Nurlan270/task-tracker-go/task-service/internal/grpc/interceptors"
 	"github.com/grpc-ecosystem/go-grpc-middleware/v2/interceptors/logging"
 	"github.com/grpc-ecosystem/go-grpc-middleware/v2/interceptors/recovery"
 	"go.uber.org/zap"
 	"google.golang.org/grpc"
-	"net"
+
+	"github.com/Nurlan270/task-tracker-go/task-service/internal/grpc/interceptors"
 )
 
 type Server struct {
@@ -48,6 +50,7 @@ func (s *Server) Start(ctx context.Context) {
 	}
 
 	srvErr := make(chan error, 1)
+
 	go func() {
 		log.Info("Starting gRPC server", zap.String("address", s.cfg.GetAddr()))
 

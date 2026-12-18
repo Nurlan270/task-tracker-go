@@ -132,7 +132,7 @@ func (v *Validate) getMessage(f gpv.FieldError) string {
 }
 
 // toSentenceCase formats string to sentence case.
-// E.g. "some_field" -> "Some field"
+// E.g. "some_field" -> "Some field".
 func toSentenceCase(s string) string {
 	s = strcase.ToDelimited(s, ' ')
 	return strings.ToUpper(s[:1]) + strings.ToLower(s[1:])

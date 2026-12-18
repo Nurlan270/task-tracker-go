@@ -6,22 +6,19 @@ import (
 
 	"github.com/Nurlan270/task-tracker-go/common/closer"
 	"github.com/Nurlan270/task-tracker-go/common/hasher"
-	"github.com/Nurlan270/task-tracker-go/common/logger"
 	"github.com/Nurlan270/task-tracker-go/common/validator"
-	"github.com/grpc-ecosystem/go-grpc-middleware/v2/interceptors/logging"
-	"github.com/grpc-ecosystem/go-grpc-middleware/v2/interceptors/recovery"
 	"github.com/twmb/franz-go/pkg/kgo"
-	"google.golang.org/grpc"
 	"gorm.io/gorm"
 
 	"github.com/Nurlan270/task-tracker-go/user-service/internal/config"
-	"github.com/Nurlan270/task-tracker-go/user-service/internal/grpc/interceptors"
+	"github.com/Nurlan270/task-tracker-go/user-service/internal/grpc"
 	"github.com/Nurlan270/task-tracker-go/user-service/internal/jwt"
 	"github.com/Nurlan270/task-tracker-go/user-service/internal/kafka"
 	"github.com/Nurlan270/task-tracker-go/user-service/internal/repository"
 	"github.com/Nurlan270/task-tracker-go/user-service/internal/repository/postgres"
 	"github.com/Nurlan270/task-tracker-go/user-service/internal/service"
 	cr "github.com/Nurlan270/task-tracker-go/user-service/internal/validator"
+	"github.com/Nurlan270/task-tracker-go/user-service/internal/worker"
 
 	database "github.com/Nurlan270/task-tracker-go/common/database/postgres"
 	gpv "github.com/go-playground/validator/v10"
@@ -60,6 +57,9 @@ type diContainer struct {
 	userRepo  repository.UserRepository
 	tokenRepo repository.TokenRepository
 	eventRepo repository.EventRepository
+
+	//	Workers
+	tokenCleaner *worker.TokenCleaner
 }
 
 func newDIContainer(cfg *config.Config) diContainer {
@@ -95,20 +95,7 @@ func (c *diContainer) Validator() *validator.Validate {
 
 func (c *diContainer) GRPCServer() *grpc.Server {
 	if c.grpcSrv == nil {
-		c.grpcSrv = grpc.NewServer(
-			grpc.ConnectionTimeout(c.cfg.GRPC.Timeout),
-			//	Interceptors
-			grpc.ChainUnaryInterceptor(
-				//	Logger
-				logging.UnaryServerInterceptor(
-					interceptors.LoggerInterceptor(logger.Get()),
-				),
-				//	Recovery
-				recovery.UnaryServerInterceptor(
-					recovery.WithRecoveryHandler(interceptors.PanicRecoveryHandler),
-				),
-			),
-		)
+		c.grpcSrv = grpc.NewServer(c.cfg.GRPC)
 	}
 
 	return c.grpcSrv
@@ -218,4 +205,12 @@ func (c *diContainer) EventEmitter() *kafka.EventEmitter {
 	}
 
 	return c.eventEmitter
+}
+
+func (c *diContainer) TokenCleaner() *worker.TokenCleaner {
+	if c.tokenCleaner == nil {
+		c.tokenCleaner = worker.NewTokenCleaner(c.cfg.Worker.TokenCleaner, c.TokenRepo())
+	}
+
+	return c.tokenCleaner
 }
