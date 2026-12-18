@@ -51,7 +51,7 @@ func (s *UserService) GetUser(
 	ctx context.Context,
 	req *userV1.GetUserRequest,
 ) (*userV1.GetUserResponse, error) {
-	log := logger.Get().SetOp("User")
+	log := logger.Get().SetOp("service.user.GetUser")
 
 	body := &request.GetUser{
 		AccessToken: req.GetAccessToken(),
@@ -95,7 +95,7 @@ func (s *UserService) GetAllUsers(
 	ctx context.Context,
 	_ *emptypb.Empty,
 ) (*userV1.GetAllUsersResponse, error) {
-	log := logger.Get().SetOp("User") //todo: replace with full op path
+	log := logger.Get().SetOp("service.user.GetAllUsers")
 
 	//	Get a list of users
 	users, err := s.userRepo.ListAllUsers(ctx)

@@ -74,7 +74,7 @@ func (s *AuthService) Register(
 	ctx context.Context,
 	req *userV1.RegisterRequest,
 ) (*userV1.RegisterResponse, error) {
-	log := logger.Get().SetOp("Register")
+	log := logger.Get().SetOp("service.auth.Register")
 
 	body := &request.RegisterUser{
 		Name:                 req.GetName(),
@@ -186,7 +186,7 @@ func (s *AuthService) Register(
 }
 
 func (s *AuthService) Login(ctx context.Context, req *userV1.LoginRequest) (*userV1.LoginResponse, error) {
-	log := logger.Get().SetOp("Login")
+	log := logger.Get().SetOp("service.auth.Login")
 
 	body := &request.LoginUser{
 		Email:    req.GetEmail(),
@@ -274,7 +274,7 @@ func (s *AuthService) Login(ctx context.Context, req *userV1.LoginRequest) (*use
 }
 
 func (s *AuthService) Logout(ctx context.Context, req *userV1.LogoutRequest) (*emptypb.Empty, error) {
-	log := logger.Get().SetOp("Logout")
+	log := logger.Get().SetOp("service.auth.Logout")
 
 	body := &request.LogoutUser{
 		RefreshToken: req.GetRefreshToken(),
@@ -314,7 +314,7 @@ func (s *AuthService) Refresh(
 	ctx context.Context,
 	req *userV1.RefreshRequest,
 ) (*userV1.RefreshResponse, error) {
-	log := logger.Get().SetOp("Refresh")
+	log := logger.Get().SetOp("service.auth.Refresh")
 
 	body := &request.LogoutUser{
 		RefreshToken: req.GetRefreshToken(),
