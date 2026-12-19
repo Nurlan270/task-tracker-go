@@ -36,7 +36,7 @@ services:
   gateway:
     container_name: gateway
     build:
-      target: dev
+      target: ${BUILD_TARGET:-dev}
       context: .
       dockerfile: gateway/docker/app/Dockerfile
     volumes:
@@ -59,7 +59,7 @@ services:
   user-service:
     container_name: user-service
     build:
-      target: dev
+      target: ${BUILD_TARGET:-dev}
       context: .
       dockerfile: user-service/docker/app/Dockerfile
     volumes:
@@ -84,7 +84,7 @@ services:
   task-service:
     container_name: task-service
     build:
-      target: dev
+      target: ${BUILD_TARGET:-dev}
       context: .
       dockerfile: task-service/docker/app/Dockerfile
     volumes:
@@ -103,7 +103,7 @@ services:
   email-service:
     container_name: email-service
     build:
-      target: dev
+      target: ${BUILD_TARGET:-dev}
       context: .
       dockerfile: email-service/docker/app/Dockerfile
     volumes:

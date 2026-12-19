@@ -101,6 +101,12 @@ tasks:
     cmds:
       - docker compose up -d --build
 
+  app:deploy:
+    desc: Build and run all containers with prod targets
+    silent: true
+    cmds:
+      - BUILD_TARGET=prod docker compose up -d --build
+
   app:restart:
     desc: Stop and start again
     silent: true
