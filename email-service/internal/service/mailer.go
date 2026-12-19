@@ -75,110 +75,21 @@ func (s *MailerService) StartMidnightSender(ctx context.Context) { //nolint:gocy
 
 	c := cron.New(cron.WithContext(ctx))
 
+	// @daily means every midnight
 	_, err := c.AddJob("@daily", cron.FuncJobWithContext(func(ctx context.Context) {
+		errCh := make(chan error, 1)
+		go func() {
+			errCh <- s.sendDailySummaries(ctx)
+		}()
+
 		select {
 		case <-ctx.Done():
 			log.Info("Shutting down midnight sender")
 			return
 
-		default:
-			//	Get a list of users
-			usersList, err := s.userService.GetAllUsers(ctx, nil)
-			if err != nil {
-				log.Error("failed to get list of user ids", zap.Error(err))
-				return
-			}
-
-			ids := make([]uint64, 0, len(usersList.GetUsers()))
-			for _, u := range usersList.GetUsers() {
-				ids = append(ids, u.Id)
-			}
-
-			//	Get a list of tasks associated with list of user ids
-			tasksList, err := s.taskService.ListByUserIDs(ctx, &taskV1.ListByUserIDsRequest{
-				Ids:   ids,
-				Types: []taskV1.TaskType{taskV1.TaskType_UNCOMPLETED, taskV1.TaskType_COMPLETED},
-			})
-			if err != nil {
-				log.Error("failed to list tasks", zap.Error(err))
-				return
-			}
-
-			users := make([]entity.User, 0, len(usersList.GetUsers()))
-
-			userIndex := make(map[uint64]int, len(usersList.GetUsers()))
-
-			//	Store user indexes
-			for _, u := range usersList.GetUsers() {
-				userIndex[u.Id] = len(users)
-
-				users = append(users, entity.User{
-					Name:  u.Name,
-					Email: u.Email,
-					Tasks: make([]entity.Task, 0),
-				})
-			}
-
-			for _, t := range tasksList.GetTasks() {
-				//	Check whether user with this task id exists
-				idx, ok := userIndex[t.UserId]
-				if !ok {
-					continue
-				}
-
-				var completedAt *time.Time
-
-				if t.CompletedAt != nil {
-					cat := t.CompletedAt.AsTime()
-					completedAt = &cat
-				}
-
-				users[idx].Tasks = append(users[idx].Tasks, entity.Task{
-					Title:       t.Title,
-					CreatedAt:   t.CreatedAt.AsTime(),
-					CompletedAt: completedAt,
-				})
-			}
-
-			messageEnvelopes := make([]mj.InfoMessagesV31, 0, len(usersList.GetUsers()))
-			for _, u := range users {
-				if len(u.Tasks) == 0 {
-					continue // Skip report generation if a user does not have any tasks
-				}
-
-				htmlPart, err := s.getEmailHTMLPart(&u)
-				if err != nil {
-					log.Error("failed to get email html part", zap.Error(err))
-
-					// If one of the mail generation's failed, it should not stop other generations
-					continue
-				}
-
-				messageEnvelopes = append(messageEnvelopes, mj.InfoMessagesV31{
-					From: &mj.RecipientV31{
-						Email: s.senderEmail,
-						Name:  "Task Tracker",
-					},
-					To: &mj.RecipientsV31{
-						mj.RecipientV31{
-							Email: u.Email,
-							Name:  u.Name,
-						},
-					},
-					Subject:  "Daily Summary",
-					HTMLPart: htmlPart,
-				})
-			}
-
-			_, err = s.mjClient.SendMailV31(&mj.MessagesV31{
-				Info: messageEnvelopes,
-			})
-			if err != nil {
-				log.Error("failed to send daily reports", zap.Error(err))
-				return
-			}
-
-			log.Info("Daily reports sent successfully")
+		case err := <-errCh:
+			log.Error("Failed to send daily summaries", zap.Error(err))
+			return
 		}
 	}))
 	if err != nil {
@@ -227,33 +138,8 @@ func (s *MailerService) StartEventSender(ctx context.Context) {
 
 			fetches.EachPartition(func(p kgo.FetchTopicPartition) {
 				for _, record := range p.Records {
-					// fixme: everything within this loop should be moved to
-					//  separate service method and called from here
-					if ctx.Err() != nil {
-						return // context canceled, exit
-					}
-
-					var event kafka.EventEnvelope
-
-					//	Deserialize record into event
-					if err := json.Unmarshal(record.Value, &event); err != nil {
-						log.Error("failed to deserialize event", zap.Error(err))
-
-						//	Do not commit this offset
-						return
-					}
-
-					//	Dispatch event
-					if err := s.dispatchEvent(ctx, &event); err != nil {
-						log.Error("failed to dispatch event", zap.Error(err))
-
-						//	Do not handle later offsets in this partition
-						return
-					}
-
-					// Commit only after successful processing
-					if err := s.kfkClient.CommitRecords(ctx, record); err != nil {
-						log.Error("failed to commit Kafka offset", zap.Error(err))
+					if err := s.processEvent(ctx, record); err != nil {
+						log.Error("failed to process event", zap.Error(err))
 						return
 					}
 				}
@@ -262,37 +148,103 @@ func (s *MailerService) StartEventSender(ctx context.Context) {
 	}()
 }
 
-func (s *MailerService) dispatchEvent(ctx context.Context, event *kafka.EventEnvelope) error {
-	err := s.db.Transaction(func(tx *gorm.DB) error {
-		txCtx := ctxlib.NewTXCtx(ctx, tx)
+func (s *MailerService) sendDailySummaries(ctx context.Context) error {
+	const op = "service.mailer.sendDailySummaries"
 
-		//	Check whether the event was already created/dispatched
-		created, err := s.processedEventRepo.CreateIfNotExists(txCtx, event.ID)
-		if err != nil {
-			return fmt.Errorf("create processed event: %w", err)
-		}
+	//	Get a list of users
+	usersList, err := s.userService.GetAllUsers(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("%s: error getting user ids: %w", op, err)
+	}
 
-		if created {
-			//	Event was just created, it was not dispatched yet
-			//	Dispatch event using the appropriate handler
-			if err = s.evDispatcher.Dispatch(txCtx, event); err != nil {
-				return fmt.Errorf("dispatch event: %w", err)
-			}
-		}
+	ids := make([]uint64, len(usersList.GetUsers()))
+	for i, u := range usersList.GetUsers() {
+		ids[i] = u.Id
+	}
 
-		//	Commit transaction
-		return nil
+	//	Get a list of tasks associated with list of user ids
+	tasksList, err := s.taskService.ListByUserIDs(ctx, &taskV1.ListByUserIDsRequest{
+		Ids:   ids,
+		Types: []taskV1.TaskType{taskV1.TaskType_UNCOMPLETED, taskV1.TaskType_COMPLETED},
 	})
 	if err != nil {
-		return fmt.Errorf("failed to handle record: %w", err)
+		return fmt.Errorf("%s: error getting tasks: %w", op, err)
+	}
+
+	users := make([]entity.User, 0, len(usersList.GetUsers()))
+
+	userIndex := make(map[uint64]int, len(usersList.GetUsers()))
+
+	//	Store user indexes
+	for _, u := range usersList.GetUsers() {
+		userIndex[u.Id] = len(users)
+
+		users = append(users, entity.User{
+			Name:  u.Name,
+			Email: u.Email,
+			Tasks: make([]entity.Task, 0),
+		})
+	}
+
+	for _, t := range tasksList.GetTasks() {
+		//	Check whether user with this task id exists
+		idx, ok := userIndex[t.UserId]
+		if !ok {
+			continue
+		}
+
+		var completedAt *time.Time
+
+		if t.CompletedAt != nil {
+			cat := t.CompletedAt.AsTime()
+			completedAt = &cat
+		}
+
+		users[idx].Tasks = append(users[idx].Tasks, entity.Task{
+			Title:       t.Title,
+			CreatedAt:   t.CreatedAt.AsTime(),
+			CompletedAt: completedAt,
+		})
+	}
+
+	messageEnvelopes := make([]mj.InfoMessagesV31, 0, len(usersList.GetUsers()))
+	for _, u := range users {
+		if len(u.Tasks) == 0 {
+			continue // Skip report generation if a user does not have any tasks
+		}
+
+		htmlPart, err := s.getEmailHTMLPart(&u)
+		if err != nil {
+			// If one of the email generation's failed, it should not stop other generations
+			continue
+		}
+
+		messageEnvelopes = append(messageEnvelopes, mj.InfoMessagesV31{
+			From: &mj.RecipientV31{
+				Email: s.senderEmail,
+				Name:  "Task Tracker",
+			},
+			To: &mj.RecipientsV31{
+				mj.RecipientV31{
+					Email: u.Email,
+					Name:  u.Name,
+				},
+			},
+			Subject:  "Daily Summary",
+			HTMLPart: htmlPart,
+		})
+	}
+
+	_, err = s.mjClient.SendMailV31(&mj.MessagesV31{
+		Info: messageEnvelopes,
+	})
+	if err != nil {
+		return fmt.Errorf("%s: error sending daily summaries: %w", op, err)
 	}
 
 	return nil
 }
 
-// fixme: this method should not be here, it should be moved to some other part of the app
-//
-//	which determines which email template to pick based on event information
 func (s *MailerService) getEmailHTMLPart(user *entity.User) (string, error) {
 	uncompletedTasks := make([]string, 0)
 	completedTasks := make([]string, 0)
@@ -338,4 +290,61 @@ func (s *MailerService) getEmailHTMLPart(user *entity.User) (string, error) {
 	}
 
 	return html, nil
+}
+
+func (s *MailerService) processEvent(ctx context.Context, r *kgo.Record) error {
+	const op = "service.mailer.processEvent"
+
+	if ctx.Err() != nil {
+		return ctx.Err()
+	}
+
+	var event kafka.EventEnvelope
+
+	//	Deserialize record into event
+	if err := json.Unmarshal(r.Value, &event); err != nil {
+		//	Do not commit this offset
+		return fmt.Errorf("%s: error deserializing event: %w", op, err)
+	}
+
+	//	Dispatch event
+	if err := s.dispatchEvent(ctx, &event); err != nil {
+		//	Do not handle later offsets in this partition
+		return fmt.Errorf("%s: error dispatching event: %w", op, err)
+	}
+
+	// Commit only after successful processing
+	if err := s.kfkClient.CommitRecords(ctx, r); err != nil {
+		return fmt.Errorf("%s: error commiting offset: %w", op, err)
+	}
+
+	return nil
+}
+
+func (s *MailerService) dispatchEvent(ctx context.Context, event *kafka.EventEnvelope) error {
+	err := s.db.Transaction(func(tx *gorm.DB) error {
+		txCtx := ctxlib.NewTXCtx(ctx, tx)
+
+		//	Check whether the event was already created/dispatched
+		created, err := s.processedEventRepo.CreateIfNotExists(txCtx, event.ID)
+		if err != nil {
+			return fmt.Errorf("create processed event: %w", err)
+		}
+
+		if created {
+			//	Event was just created, it was not dispatched yet
+			//	Dispatch event using the appropriate handler
+			if err = s.evDispatcher.Dispatch(txCtx, event); err != nil {
+				return fmt.Errorf("dispatch event: %w", err)
+			}
+		}
+
+		//	Commit transaction
+		return nil
+	})
+	if err != nil {
+		return fmt.Errorf("failed to handle record: %w", err)
+	}
+
+	return nil
 }
