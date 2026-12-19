@@ -14,21 +14,23 @@ import (
 type EventEmitter struct {
 	client    *kgo.Client
 	eventRepo repository.EventRepository
+	interval  time.Duration
 }
 
-func NewEventEmitter(client *kgo.Client, eventRepo repository.EventRepository) *EventEmitter {
+func NewEventEmitter(client *kgo.Client, eventRepo repository.EventRepository, interval time.Duration) *EventEmitter {
 	return &EventEmitter{
 		client:    client,
 		eventRepo: eventRepo,
+		interval:  interval,
 	}
 }
 
-func (ee *EventEmitter) Start(ctx context.Context, interval time.Duration) {
+func (ee *EventEmitter) Start(ctx context.Context) {
 	log := logger.Get().SetOp("kafka.event_emitter.Start")
 
 	log.Info("Starting event emitter")
 
-	ticker := time.NewTicker(interval)
+	ticker := time.NewTicker(ee.interval)
 
 	go func() {
 		defer ticker.Stop()
@@ -41,7 +43,6 @@ func (ee *EventEmitter) Start(ctx context.Context, interval time.Duration) {
 
 			case <-ticker.C:
 				//	Get all pending events
-				//todo: this should be done in batches
 				events, err := ee.eventRepo.GetPending(ctx)
 				if err != nil {
 					log.Error("failed to get pending events", zap.Error(err))

@@ -201,7 +201,7 @@ func (c *diContainer) KafkaClient() *kgo.Client {
 
 func (c *diContainer) EventEmitter() *kafka.EventEmitter {
 	if c.eventEmitter == nil {
-		c.eventEmitter = kafka.NewEventEmitter(c.KafkaClient(), c.EventRepo())
+		c.eventEmitter = kafka.NewEventEmitter(c.KafkaClient(), c.EventRepo(), c.cfg.Kafka.EventEmitterInterval)
 	}
 
 	return c.eventEmitter

@@ -84,7 +84,7 @@ func (a *App) Run() {
 
 	//	Start components
 	a.di.TokenCleaner().Start(sig)
-	a.di.EventEmitter().Start(sig, a.cfg.Kafka.EventEmitterInterval)
+	a.di.EventEmitter().Start(sig)
 	a.di.GRPCServer().Start(sig) // this blocks
 
 	//	10 Seconds to close all opened resources
